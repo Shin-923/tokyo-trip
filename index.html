@@ -10,6 +10,7 @@
 // db -> Supabase table docs(trip, col, id, data); row-level security returns only this trip (key goes in the x-trip header, never in a URL)
 // tts -> speechSynthesis ; downloads -> blob link ; AI, dictation, user -> not available.
 (function () {
+  window.__WEB__ = true;
   const CFG = window.__SUPABASE__;
   // the trip key arrives once as #k=<key> (fragments never reach a server), then lives in this device's storage
   const m = location.hash.match(/^#k=([A-Za-z0-9_-]{32,})$/);
@@ -1807,7 +1808,7 @@ function viewTodo(){
   <div class="muted build">앱 버전 ${BUILD} · 화면이 예전 그대로면 아래로 당겨 새로고침<br>크롬 <b>⋮ → 홈 화면에 추가</b>로 아이콘을 만들어 두면 편해요</div>`;
 }
 
-const BUILD = "11/27 22:15";  // bump on every publish
+const BUILD = "11/27 23:00";  // bump on every publish
 const isKRW = e => e.cur === "KRW";  // rows without cur are yen (older rows)
 const wonTxt = v => Math.round(Number(v) || 0).toLocaleString("ko-KR") + "원";
 // travel ledger: the two of us share one wallet, so no who-owes-whom. Yen and won add up via the typed rate.
@@ -1848,7 +1849,7 @@ function render(){
   for (const k in VIEWS) { const a = $("#nav-" + k); if (k === t) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); }
   const keep = document.activeElement && document.activeElement.id;
   document.body.dataset.tab = t;
-  $("#main").innerHTML = kakaoBanner() + (readOnly ? `<div class="banner">보기 전용입니다. 수정하려면 만든 사람에게 편집자로 초대해 달라고 하세요.</div>` : "") + VIEWS[t]();
+  $("#main").innerHTML = (window.__WEB__ || !window.claude ? "" : `<div class="banner moved"><b>앱이 새 주소로 옮겨졌어요.</b> 여기는 11/27까지의 기록을 보는 곳이라 고칠 수 없습니다. 새 주소는 재하가 보낸 링크(shin-923.github.io/tokyo-trip/…)로 열어 주세요.</div>`) + kakaoBanner() + (readOnly && (window.__WEB__ || !window.claude) ? `<div class="banner">보기 전용입니다. 수정하려면 만든 사람에게 편집자로 초대해 달라고 하세요.</div>` : "") + VIEWS[t]();
   if (keep && document.getElementById(keep) && keep !== "ai-q") document.getElementById(keep).focus();
   const left = Math.ceil((new Date(2027,0,16) - new Date()) / 864e5);
   $("#dday").textContent = left > 0 ? "D-" + left : left > -4 ? "여행 중" : "다녀옴";
@@ -2074,6 +2075,7 @@ async function start(){
   claude.use("downloads").then(d => { if (d) { dl = d; if (tab() === "talk") render(); } });
   claude.use("tts").then(t => { if (t) { voice = t; if (tab() === "talk") render(); } });
   claude.use("user").then(async u => { if (u && (await u.can("data.write")) === false) { readOnly = true; render(); } });
+  if (!window.__WEB__) readOnly = true;  // frozen copy: edits here would never reach the web app
   db = await claude.use("db");
   if (!db) { setSync(S.loaded ? "저장된 사본" : "로그인 필요", true); return; }
   let fresh = 0;
