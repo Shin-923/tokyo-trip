@@ -642,7 +642,7 @@ dialog.cf::backdrop{background:rgb(0 0 0 / .45)}
   #toast{bottom:24px;left:calc(50% + 48px)}
   dialog.psheet{margin:0 0 0 auto;width:440px;max-width:440px;height:100dvh;max-height:100dvh;border-radius:18px 0 0 18px}
   /* 일정: day on the left, AI and bookings on the right */
-  body[data-tab="plan"] main{grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);align-items:start}
+  body[data-tab="plan"] main{grid-template-columns:minmax(0,1fr);max-width:860px;margin-inline:auto}  /* booking moved to 준비: the day gets the full width */
   body[data-tab="plan"] main>.daytabs,body[data-tab="plan"] main>.banner,body[data-tab="plan"] main>.nowcard{grid-column:1/-1}
   body[data-tab="plan"] main>section.sheet{grid-column:1;grid-row:span 30}
   body[data-tab="plan"] main>details{grid-column:2}
@@ -1868,7 +1868,7 @@ function viewTodo(){
   <div class="muted build">앱 버전 ${BUILD} · 화면이 예전 그대로면 아래로 당겨 새로고침<br>크롬 <b>⋮ → 홈 화면에 추가</b>로 아이콘을 만들어 두면 편해요</div>`;
 }
 
-const BUILD = "11/28 01:30";  // bump on every publish
+const BUILD = "11/28 01:40";  // bump on every publish
 const isKRW = e => e.cur === "KRW";  // rows without cur are yen (older rows)
 const wonTxt = v => Math.round(Number(v) || 0).toLocaleString("ko-KR") + "원";
 // travel ledger: the two of us share one wallet, so no who-owes-whom. Yen and won add up via the typed rate.
