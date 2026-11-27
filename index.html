@@ -645,7 +645,6 @@ dialog.cf::backdrop{background:rgb(0 0 0 / .45)}
   body[data-tab="plan"] main{grid-template-columns:minmax(0,1fr);max-width:860px;margin-inline:auto}  /* booking moved to 준비: the day gets the full width */
   body[data-tab="plan"] main>.daytabs,body[data-tab="plan"] main>.banner,body[data-tab="plan"] main>.nowcard{grid-column:1/-1}
   body[data-tab="plan"] main>section.sheet{grid-column:1;grid-row:span 30}
-  body[data-tab="plan"] main>details{grid-column:2}
   /* 장소: area groups side by side */
   body[data-tab="places"] main{grid-template-columns:1fr 1fr;align-items:start}
   body[data-tab="places"] main>:not(.plgroup){grid-column:1/-1}
@@ -660,7 +659,7 @@ dialog.cf::backdrop{background:rgb(0 0 0 / .45)}
   /* 홈: keep the countdown card a sensible size */
   body[data-tab="home"] main{max-width:760px}
 }
-.exp{font:inherit;font-size:13px;line-height:1;color:var(--muted);background:none;border:0;padding:6px;min-width:32px;min-height:32px;cursor:pointer}
+.exp{font:inherit;font-size:17px;line-height:1;color:var(--ink);background:none;border:0;padding:6px;min-width:32px;min-height:32px;cursor:pointer}
 ol.stops>li:not(.open) .grow{cursor:pointer}
 .note.clamp{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 /* thin header: one line, no dates/hotel lines */
@@ -677,7 +676,9 @@ header .route .kanji{font-size:22px}header .dd{font-size:18px}header .sync{font-
 .mapctl .bigmap .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
 .tile::after{display:none}
 .phr.top10{margin-bottom:6px}
-@media (min-width:900px){main.wrap,header.wrap{zoom:1.08}}
+@media (min-width:900px){main.wrap,header.wrap{zoom:1.08}main>.subtabs{grid-column:1/-1}}
+/* tablet held upright (about 700-899px wide): a bit wider and larger than a phone */
+@media (min-width:700px) and (max-width:899px){.wrap{max-width:720px}main.wrap,header.wrap{zoom:1.1}nav.tabs a{font-size:13px}}
 /* ---------- colour, sparingly (11/28): one accent (Tokyo Tower orange) + food/sight tints ---------- */
 :root[data-skin="mono"]{--pt:#ea580c;--on-pt:#ffffff;--food:#c2410c;--food-bg:#fff1e7;--visit:#2563eb;--visit-bg:#e9f0fd}
 @media (prefers-color-scheme: dark){:root[data-skin="mono"]:not([data-theme="light"]){--pt:#fb7a3c;--on-pt:#18181b;--food:#fdba8c;--food-bg:#3b2417;--visit:#93b4f8;--visit-bg:#17233b}}
@@ -1889,7 +1890,7 @@ function viewTodo(){
   <div class="muted build">앱 버전 ${BUILD} · 화면이 예전 그대로면 아래로 당겨 새로고침<br>크롬 <b>⋮ → 홈 화면에 추가</b>로 아이콘을 만들어 두면 편해요</div>`;
 }
 
-const BUILD = "11/28 02:10";  // bump on every publish
+const BUILD = "11/28 02:40";  // bump on every publish
 const isKRW = e => e.cur === "KRW";  // rows without cur are yen (older rows)
 const wonTxt = v => Math.round(Number(v) || 0).toLocaleString("ko-KR") + "원";
 // travel ledger: the two of us share one wallet, so no who-owes-whom. Yen and won add up via the typed rate.
