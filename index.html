@@ -707,6 +707,18 @@ ol.stops>li.now{--c:var(--pt)!important}
 ol.stops>li.past{opacity:.45}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) ol.stops>li{--c:#3f3f46!important}}
 :root[data-skin="mono"] .plrow .tag{background:var(--pt);color:var(--on-pt);font-weight:700}
+.mlegend{position:absolute;left:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 10px;max-width:calc(100% - 70px);padding:5px 9px;border-radius:10px;background:color-mix(in srgb, var(--paper) 88%, transparent);font-size:11.5px;font-weight:600;color:var(--ink);pointer-events:none}
+.mlegend span{display:inline-flex;align-items:center;gap:4px}
+.mlegend i{width:9px;height:9px;border-radius:50%}.mlegend i.food{background:var(--food)}.mlegend i.visit{background:var(--visit)}
+.mlegend b{display:inline-grid;place-items:center;min-width:16px;height:16px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:10px}.mlegend b.n{background:var(--pt);color:var(--on-pt)}
+.acts3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.acts3 .btn{text-align:center;padding-inline:4px;min-height:44px}
+.acts3 select.btn{appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;font-weight:600}
+.facts.key dd{font-weight:600}
+.pmore{margin-top:10px}
+.prog{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}.prog b{color:var(--ink)}
+.prog i{display:block;width:64px;height:6px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
+.prog i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);background:var(--pt);border-radius:3px}
+.donefold{margin-top:8px}
 #pl-q{background:var(--paper);box-shadow:0 0 0 1px var(--line)}  /* outside a card it sat on the same grey as the page */
 .x{font-size:20px;line-height:1;color:var(--muted)}
 .x.armed{font-size:13px}
@@ -1076,9 +1088,10 @@ function viewMap(){
     ${DAYS.map(x => `<button class="area all" data-mapday="${x.d}" aria-pressed="${md === x.d}">${x.label}</button>`).join("")}
     ${md === "all" ? `<span class="chipsep" aria-hidden="true"></span>${[["food","먹을 곳"],["visit","가볼 곳"]].map(([k, l]) => `<button class="area all" data-mapkind="${mk === k ? "all" : k}" aria-pressed="${mk === k}">${l}</button>`).join("")}` : ""}</div>
   <div class="mapbox">${svg}
+    <div class="mlegend" aria-hidden="true"><span><i class="food"></i>먹을 곳</span><span><i class="visit"></i>가볼 곳</span><span><b>3</b>모인 곳</span>${md === "all" ? "" : `<span><b class="n">1</b>순서</span>`}</div>
     <div class="mapctl"><a class="bigmap" href="${bigMapUrl(md)}" target="_blank" rel="noopener" aria-label="큰 지도와 내 위치 열기">${ico("pin")}</a><button data-mapzoom="in" aria-label="확대">+</button><button data-mapzoom="out" aria-label="축소">−</button><button data-mapzoom="all" aria-label="전체 보기">⤢</button></div></div>
   <div id="mvis"></div>
-  <div class="muted">${md === "all" ? "숫자 원을 누르면 그 근처 장소 목록이 뜹니다. 두 손가락으로 벌리거나 +로 확대하면 아래 목록도 그 범위로 바뀝니다. 초록 고리는 야마노테선, '숙'은 숙소입니다." : "번호는 일정 순서입니다. 점선은 순서만 잇고 실제 길은 아닙니다."} 색 선은 지하철·JR 노선(회색은 그 밖의 철도), 흰 선은 큰길입니다(오픈스트리트맵). 확대하면 역 이름이 나옵니다.</div>
+  <div class="muted">${md === "all" ? "숫자 원을 누르면 그 근처 목록이 뜹니다. 두 손가락으로 확대하세요." : "번호는 일정 순서, 점선은 순서만 이은 것입니다."}</div>
   ${md === "all" ? "" : `<section class="sheet"><h2>${esc(dayLabel(md))} 순서</h2>${route.length ? `<ol class="mlist">${route.map(p => `<li><button class="linkish" data-place="${p.id}">${esc(p.name)}</button>${inMap(p) ? "" : ` <span class="muted">(지도 밖)</span>`}</li>`).join("")}</ol>
     ${geo.length >= 2 ? `<a class="btn soft" href="${dirUrl(geo.slice(0, 10))}" target="_blank" rel="noopener">이 순서로 구글맵 열기</a>` : ""}` : `<div class="empty">이 날 일정에 장소가 연결된 것이 없습니다.</div>`}</section>${opt}`}
   ${md === "all" && off.length ? `<section class="sheet"><h2>지도 밖</h2><ul class="list">${off.map(p => `<li style="grid-template-columns:auto 1fr">${badge(p.area, true)}<div><button class="linkish pname" data-place="${p.id}">${esc(p.name)}</button><div class="cat">${esc(p.cat)}${p.lat == null ? ", 위치 정보 없음" : ""}</div></div></li>`).join("")}</ul></section>` : ""}`;
@@ -1340,12 +1353,14 @@ function placeSheet(id){
       <div class="muted">${esc(p.cat)}, ${p.kind === "food" ? "먹을 곳" : "가볼 곳"}</div>
       <button class="close" data-close="1" aria-label="닫기">✕</button></div>
     <div class="pbody">
-      <div class="acts"><a class="btn" href="${dir}" target="_blank" rel="noopener">길찾기</a>
-        <a class="btn soft" href="${mapUrl(p)}" target="_blank" rel="noopener">구글맵</a>
-        ${paneUrl(p) ? `<a class="btn soft" href="${paneUrl(p)}" target="_blank" rel="noopener">입구 보기</a>` : ""}
-        ${readOnly ? "" : `<select data-addto="${p.id}" id="sat-${p.id}" aria-label="${esc(p.name)} 일정에 넣기"><option value="">일정에 넣기</option>${DAYS.map(x => `<option value="${x.d}">${x.label}</option>`).join("")}</select>`}</div>
+      <div class="acts3"><a class="btn" href="${dir}" target="_blank" rel="noopener">길찾기</a>
+        ${paneUrl(p) ? `<a class="btn soft" href="${paneUrl(p)}" target="_blank" rel="noopener">입구 보기</a>` : `<a class="btn soft" href="${mapUrl(p)}" target="_blank" rel="noopener">구글맵</a>`}
+        ${readOnly ? "" : `<select class="btn soft" data-addto="${p.id}" id="sat-${p.id}" aria-label="${esc(p.name)} 일정에 넣기"><option value="">일정에 넣기</option>${DAYS.map(x => `<option value="${x.d}">${x.label}</option>`).join("")}</select>`}</div>
+      ${(() => { const hrs = p.open || p.close ? `${p.open && p.close ? `${esc(p.open)} ~ ${esc(p.close)}` : p.close ? `${esc(p.close)}까지` : `${esc(p.open)}부터`}${p.closeLabel ? ` (${esc(p.closeLabel)})` : ""}` : g && g.hours ? esc(g.hours) : ""; const memo = [p.note, ...rows.map(i => i.warn)].filter(Boolean)[0];
+        const way = [p.exit, floorOf(p)].filter(Boolean).join(" · ");
+        return way || hrs || memo ? `<dl class="facts key">${way ? `<dt>가는 길</dt><dd>${esc(way)}</dd>` : ""}${hrs ? `<dt>영업</dt><dd>${hrs}</dd>` : ""}${memo ? `<dt>메모</dt><dd>${esc(memo)}</dd>` : ""}</dl>` : ""; })()}
+      <details class="more pmore"><summary>더 보기</summary>
       <dl class="facts">
-        ${p.exit ? `<dt>가는 역</dt><dd>${esc(p.exit)}</dd>` : ""}${floorOf(p) ? `<dt>층</dt><dd><b>${esc(floorOf(p))}</b></dd>` : ""}
         <dt>지역</dt><dd>${esc(a.name)}${a.line ? `, ${esc(a.line)}` : ""}</dd>
         ${p.addr ? `<dt>주소</dt><dd>${esc(p.addr)}</dd>` : ""}
         ${p.open || p.close ? `<dt>영업</dt><dd>${p.open && p.close ? `${esc(p.open)} ~ ${esc(p.close)}` : p.close ? `${esc(p.close)}까지` : `${esc(p.open)}부터`}${p.closeLabel ? ` (${esc(p.closeLabel)})` : ""}${Array.isArray(p.closedDow) && p.closedDow.length ? `, ${p.closedDow.map(d => "일월화수목금토"[d]).join("·")}요일 휴무` : ""}</dd>` : ""}
@@ -1357,8 +1372,9 @@ function placeSheet(id){
         ${rows.filter(i => i.info).map(i => `<dt>확인</dt><dd>${esc(i.info)}${src(i)}</dd>`).join("")}
         ${[p.note, ...rows.map(i => i.warn)].filter(Boolean).map(t => `<dt>주의</dt><dd><span class="note">${esc(t)}</span></dd>`).join("")}
       </dl>
+        ${paneUrl(p) ? `<a class="src" href="${mapUrl(p)}" target="_blank" rel="noopener">구글맵에서 보기</a>` : ""}
       ${near.length ? `<section class="aibox"><h3>근처에 저장한 곳</h3><ul class="nearlist">${near.map(([x, d]) => `<li><button class="linkish" data-place="${x.id}">${esc(x.name)}</button><span class="muted">${x.kind === "food" ? "먹을 곳" : "가볼 곳"}, 직선 ${d < 1 ? Math.round(d * 1000) + "m" : d.toFixed(1) + "km"}</span></li>`).join("")}</ul></section>` : ""}
-      <section class="aibox" style="--c:${a.c}"><div class="row"><h3 class="grow">AI 가이드</h3>
+${can || g ? `      <section class="aibox" style="--c:${a.c}"><div class="row"><h3 class="grow">AI 가이드</h3>
         ${can ? `<button class="btn soft sm" data-guide="${id}" ${guideBusy ? "disabled" : ""}>${busy ? "받는 중…" : g ? "다시 받기" : "AI에게 받기"}</button>` : ""}</div>
         ${g ? `${g.intro ? `<div>${esc(g.intro)}</div>` : ""}
           <dl class="facts">${g.hours ? `<dt>영업</dt><dd>${esc(g.hours)}</dd>` : ""}${g.price ? `<dt>예산</dt><dd>${esc(g.price)}</dd>` : ""}${g.access ? `<dt>가는 법</dt><dd>${esc(g.access)}</dd>` : ""}</dl>
@@ -1366,6 +1382,8 @@ function placeSheet(id){
           <div class="muted">AI가 쓴 내용이라 틀릴 수 있습니다. 영업시간과 가격은 구글맵이나 공식 사이트에서 확인하세요.${when ? ` ${when}에 받음.` : ""}</div>`
         : `<div class="empty">${busy ? "AI가 쓰는 중입니다. 10~20초 걸립니다." : can ? "어떤 곳인지, 영업시간, 가는 법, 꿀팁을 AI가 정리해 줍니다. 받은 내용은 둘 다 볼 수 있게 저장됩니다." : "아직 AI 가이드를 받지 않았습니다."}</div>`}
       </section>
+` : ""}
+      </details>
     </div>`;
 }
 async function getGuide(id){
@@ -1844,31 +1862,34 @@ function bookingCard(){
     <div class="muted">${hotel ? `<a href="${mapUrl(hotel)}" target="_blank" rel="noopener">구글맵에서 보기</a>. 동선 보기는 여기서 출발합니다.` : "숙소를 고르면 동선 보기가 숙소에서 출발하고, 회화 탭에 택시용 주소 버튼이 생깁니다. 예약한 호텔이 목록에 없으면 Claude에게 호텔 이름을 알려 주세요(일본어 주소까지 넣음)."} 체크인·체크아웃은 예약 확인 메일에 적힌 시각으로 넣으세요.</div>
   </details>`;
 }
+// list with the done ones folded under it, and a progress line for the heading
+const doneFold = (items, row) => { const open = items.filter(i => !i.done), done = items.filter(i => i.done);
+  return `${open.length ? `<ul class="list">${open.map(row).join("")}</ul>` : `<div class="empty">다 끝났어요.</div>`}${done.length ? `<details class="more donefold"><summary>끝낸 것 ${done.length}개</summary><ul class="list">${done.map(row).join("")}</ul></details>` : ""}`; };
+const prog = items => { const n = items.length, d = items.filter(i => i.done).length; return n ? `<span class="prog"><b>${d}/${n}</b><i style="--p:${Math.round(d / n * 100)}%"></i></span>` : ""; };
 function viewTodo(){
   const all = [...S.todos].sort((a,b) => (a.done - b.done) || (a.createdAt||0) - (b.createdAt||0));
   const t = all.filter(i => i.kind !== "pack"), pk = all.filter(i => i.kind === "pack");
   const left = t.filter(i => !i.done).length, pleft = pk.filter(i => !i.done).length;
   return `${deadlineCard()}
   ${bookingCard()}
-  <section class="sheet"><div class="row"><h2 class="grow">짐 체크리스트</h2><span class="muted">${pk.length ? (pleft ? `남은 짐 ${pleft}개` : "다 챙김") : ""}</span></div>
-    ${pk.length ? `<ul class="list">${pk.map(i => `<li class="${i.done?"done":""}">
-      <input type="checkbox" class="chk" id="td-${i.id}" data-tdone="${i.id}" ${i.done?"checked":""} ${dis()} aria-label="챙김">
-      <div class="grow"><div class="pname">${esc(i.text)}</div>${i.detail ? `<div class="cat">${esc(i.detail)}</div>` : ""}</div>
-      ${delBtn("todos/" + i.id) || "<span></span>"}</li>`).join("")}</ul>` : `<div class="empty">챙길 짐을 적어 두세요.</div>`}
-    ${readOnly ? "" : `<form class="row" id="add-pack"><input class="field grow" id="np-pack" placeholder="예: 핫팩" required><button class="btn">추가</button></form>`}
-  </section>
-  <section class="sheet"><div class="row"><h2 class="grow">예약·할 일</h2><span class="muted">${left ? `남은 일 ${left}개` : "모두 끝"}</span></div>
-    ${t.length ? `<ul class="list">${t.map(i => `<li class="${i.done?"done":""}">
+  <section class="sheet"><div class="row"><h2 class="grow">예약·할 일</h2>${prog(t)}</div>
+    ${t.length ? doneFold(t, i => `<li class="${i.done?"done":""}">
       <input type="checkbox" class="chk" id="td-${i.id}" data-tdone="${i.id}" ${i.done?"checked":""} ${dis()} aria-label="완료">
       <div class="grow"><div class="pname">${esc(i.text)}</div>${i.detail ? `<div class="cat">${esc(i.detail)}</div>` : ""}</div>
-      ${delBtn("todos/" + i.id) || "<span></span>"}</li>`).join("")}</ul>`
-    : `<div class="empty">할 일이 없습니다. 예약, 환전, 준비물을 적어 두세요.</div>`}
+      ${delBtn("todos/" + i.id) || "<span></span>"}</li>`) : `<div class="empty">할 일이 없습니다. 예약, 환전, 준비물을 적어 두세요.</div>`}
     ${readOnly ? "" : `<form class="row" id="add-todo"><input class="field grow" id="nt-text" placeholder="예: 스이카 충전" required><button class="btn">추가</button></form>`}
+  </section>
+  <section class="sheet"><div class="row"><h2 class="grow">짐 체크리스트</h2>${prog(pk)}</div>
+    ${pk.length ? doneFold(pk, i => `<li class="${i.done?"done":""}">
+      <input type="checkbox" class="chk" id="td-${i.id}" data-tdone="${i.id}" ${i.done?"checked":""} ${dis()} aria-label="챙김">
+      <div class="grow"><div class="pname">${esc(i.text)}</div>${i.detail ? `<div class="cat">${esc(i.detail)}</div>` : ""}</div>
+      ${delBtn("todos/" + i.id) || "<span></span>"}</li>`) : `<div class="empty">챙길 짐을 적어 두세요.</div>`}
+    ${readOnly ? "" : `<form class="row" id="add-pack"><input class="field grow" id="np-pack" placeholder="예: 핫팩" required><button class="btn">추가</button></form>`}
   </section>
   <div class="muted build">앱 버전 ${BUILD} · 화면이 예전 그대로면 아래로 당겨 새로고침<br>크롬 <b>⋮ → 홈 화면에 추가</b>로 아이콘을 만들어 두면 편해요</div>`;
 }
 
-const BUILD = "11/28 01:40";  // bump on every publish
+const BUILD = "11/28 02:10";  // bump on every publish
 const isKRW = e => e.cur === "KRW";  // rows without cur are yen (older rows)
 const wonTxt = v => Math.round(Number(v) || 0).toLocaleString("ko-KR") + "원";
 // travel ledger: the two of us share one wallet, so no who-owes-whom. Yen and won add up via the typed rate.
