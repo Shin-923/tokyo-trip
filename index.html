@@ -720,6 +720,10 @@ ol.stops>li.past{opacity:.45}
 .prog i{display:block;width:64px;height:6px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
 .prog i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);background:var(--pt);border-radius:3px}
 .donefold{margin-top:8px}
+.myph{font-size:14px;margin:10px 0 4px;color:var(--pt)}
+.phr.mine li{grid-template-columns:1fr auto auto}
+.phform{display:grid;gap:8px;margin-top:8px}
+.addph{margin:6px 0}
 #pl-q{background:var(--paper);box-shadow:0 0 0 1px var(--line)}  /* outside a card it sat on the same grey as the page */
 .x{font-size:20px;line-height:1;color:var(--muted)}
 .x.armed{font-size:13px}
@@ -858,7 +862,7 @@ function normTime(v){
 }
 console.assert(normTime("1330") === "13:30" && normTime("9") === "09:00" && normTime("9:5") === "09:05" && normTime("2500") === null && normTime("") === "");
 
-const S = {places:[], plan:[], todos:[], expenses:[], tips:[], guides:[], meta:{}, loaded:false};
+const S = {places:[], plan:[], todos:[], expenses:[], tips:[], guides:[], phrases:[], meta:{}, loaded:false};
 let db = null, sample = null, readOnly = false;
 const store = {
   get(k, f){ try { const v = localStorage.getItem(k); return v == null ? f : JSON.parse(v); } catch { return f; } },
@@ -870,7 +874,7 @@ const todayKey = () => { const d = new Date(); return d.getFullYear() + "-" + St
 const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
 if (DAYS.some(x => x.d === todayKey())) ui.day = todayKey();  // during the trip, open on today
 const cached = store.get("cache", null);
-if (cached) { Object.assign(S, cached); S.tips = Array.isArray(S.tips) ? S.tips : []; S.guides = Array.isArray(S.guides) ? S.guides : []; S.loaded = true; }
+if (cached) { Object.assign(S, cached); S.tips = Array.isArray(S.tips) ? S.tips : []; S.guides = Array.isArray(S.guides) ? S.guides : []; S.phrases = Array.isArray(S.phrases) ? S.phrases : []; S.loaded = true; }
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1499,9 +1503,9 @@ async function saveOffline(){
   try { await dl.save({filename: "tokyo-trip-offline.html", data: offlineHtml()}); toast("저장했습니다. 폰의 파일 앱에서 열 수 있습니다."); }
   catch (e) { const c = e && e.code; if (c === "not_granted") { dl = null; render(); } else if (!/cancel|dismiss|declin|abort/i.test(String(c || ""))) toast("저장하지 못했습니다. 다시 해 보세요."); }
 }
-const phrLi = ([ko, ja, rd]) => `<li data-k="${esc(ko + " " + ja)}">
-      <div class="grow"><div class="ko">${ko}</div><button class="ja" lang="ja" data-show="${esc(ja)}">${ja}</button><div class="rd">${rd}</div></div>
-      ${voice ? `<button class="say" data-say="${esc(ja)}" aria-label="${ko} 소리로 듣기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></button>` : ""}</li>`;
+const phrLi = ([ko, ja, rd, id]) => `<li data-k="${esc(ko + " " + ja)}">
+      <div class="grow"><div class="ko">${esc(ko)}</div><button class="ja" lang="ja" data-show="${esc(ja)}">${esc(ja)}</button>${rd ? `<div class="rd">${esc(rd)}</div>` : ""}</div>${id ? delBtn("phrases/" + id) : ""}
+      ${voice ? `<button class="say" data-say="${esc(ja)}" aria-label="${esc(ko)} 소리로 듣기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></button>` : ""}</li>`;
 const TOP_KO = ["안녕하세요", "감사합니다", "저기요 / 실례합니다", "두 명이에요", "이걸로 주세요", "계산해 주세요", "카드 되나요?", "이거 얼마예요?", "여기 어떻게 가요?", "화장실 어디예요?"];
 function viewTalk(){
   const t = ui.talk || {};
@@ -1519,6 +1523,13 @@ function viewTalk(){
   <section class="sheet"><div class="row"><h2 class="grow">자주 쓰는 표현</h2><span class="muted">${PHRASES.reduce((t, g) => t + g[1].length, 0)}개</span></div>
     <input class="field" id="ph-q" type="search" placeholder="찾기: 화장실, 카드, 맵다…" value="${esc(ui.phq || "")}" autocomplete="off">
     <div class="muted">일본어를 누르면 크게 보여줍니다.</div>
+    ${S.phrases.length ? `<h3 class="myph">내가 추가한 문장</h3><ul class="phr mine">${[...S.phrases].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).map(p => phrLi([p.ko, p.ja, p.rd, p.id])).join("")}</ul>` : ""}
+    ${readOnly ? "" : `<details class="more addph" ${ui.openAddPh ? "open" : ""} id="addph-wrap"><summary>+ 문장 추가</summary><form id="add-phrase" class="phform">
+      <input class="field" id="ph-ko" maxlength="80" placeholder="한국어 (예: 고수 빼 주세요)" required>
+      <input class="field" id="ph-ja" lang="ja" maxlength="120" placeholder="일본어 (파파고에서 복사해 붙여넣기)" required>
+      <input class="field" id="ph-rd" maxlength="120" placeholder="읽는 법 (선택, 예: 파쿠치 누키데)">
+      <div class="row"><a class="btn soft" href="https://papago.naver.com/?sk=ko&tk=ja" target="_blank" rel="noopener">파파고 열기</a><button class="btn grow">추가</button></div>
+      <div class="muted">추가한 문장은 둘 다 바로 볼 수 있고, 일본어를 누르면 크게 보여줍니다.</div></form></details>`}
     <ul class="phr top10">${TOP_KO.map(k => PHRASES.flatMap(g => g[1]).find(x => x[0] === k)).filter(Boolean).map(phrLi).join("")}</ul>
     ${PHRASES.map(([g, list], gi) => `<details class="phg"><summary>${g}<small>${list.length}</small></summary><ul class="phr">${list.map(phrLi).join("")}</ul></details>`).join("")}
   </section>
@@ -1890,7 +1901,7 @@ function viewTodo(){
   <div class="muted build">앱 버전 ${BUILD} · 화면이 예전 그대로면 아래로 당겨 새로고침<br>크롬 <b>⋮ → 홈 화면에 추가</b>로 아이콘을 만들어 두면 편해요</div>`;
 }
 
-const BUILD = "11/28 02:40";  // bump on every publish
+const BUILD = "11/28 03:00";  // bump on every publish
 const isKRW = e => e.cur === "KRW";  // rows without cur are yen (older rows)
 const wonTxt = v => Math.round(Number(v) || 0).toLocaleString("ko-KR") + "원";
 // travel ledger: the two of us share one wallet, so no who-owes-whom. Yen and won add up via the typed rate.
@@ -1952,7 +1963,7 @@ let saveT, pendingRender = false;
 const typing = () => { const a = document.activeElement; return a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && a.type !== "checkbox")); };
 document.addEventListener("focusout", e => { if (e.target.id && e.target.id.startsWith("te-")) { titleEdit = null; pendingRender = true; } if (pendingRender) { pendingRender = false; setTimeout(render, 0); } });
 document.addEventListener("keydown", e => { if (e.target.id && e.target.id.startsWith("te-")) { if (e.key === "Enter") e.target.blur(); else if (e.key === "Escape") { e.target.value = (S.plan.find(i => i.id === e.target.dataset.title) || {}).title || e.target.value; e.target.blur(); } } });
-function changed(){ if (typing() || drag || mapPtrs.size) pendingRender = true; else render(); clearTimeout(saveT); saveT = setTimeout(() => store.set("cache", {places:S.places, plan:S.plan, todos:S.todos, expenses:S.expenses, tips:S.tips, guides:S.guides, meta:S.meta}), 500); }
+function changed(){ if (typing() || drag || mapPtrs.size) pendingRender = true; else render(); clearTimeout(saveT); saveT = setTimeout(() => store.set("cache", {places:S.places, plan:S.plan, todos:S.todos, expenses:S.expenses, tips:S.tips, guides:S.guides, phrases:S.phrases, meta:S.meta}), 500); }
 addEventListener("hashchange", () => { render(); scrollTo(0, 0);
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) $("#main").animate([{opacity: 0, transform: "translateY(6px)"}, {opacity: 1, transform: "none"}], {duration: 180, easing: "ease-out"}); });
 
@@ -2007,7 +2018,7 @@ document.addEventListener("click", e => {
     const n = +b.dataset.fldel; ask("이 항공편을 삭제하시겠습니까?", () => { saveMeta({flights: flights().filter((f, k) => k !== n)}); toast("삭제했습니다."); });
   }
   else if (b.dataset.del) {
-    const path = b.dataset.del, [c, id] = path.split("/"), row = (S[c] || []).find(x => x.id === id), name = row && (row.title || row.text);
+    const path = b.dataset.del, [c, id] = path.split("/"), row = (S[c] || []).find(x => x.id === id), name = row && (row.title || row.text || row.ko);
     ask(name ? `“${name}”을(를) 삭제하시겠습니까?` : "삭제하시겠습니까?", () => { if (db) { w(db.doc(path).delete()); toast("삭제했습니다."); } });
   }
   else if (b.dataset.tips) getTips(b.dataset.tips);
@@ -2054,7 +2065,7 @@ document.addEventListener("change", e => {
 const openEdits = new Set();  // which stops have their edit fold open, kept across re-renders
 document.addEventListener("toggle", e => {
   if (e.target.id && e.target.id.startsWith("ed-")) { const id = e.target.id.slice(3); if (e.target.open) openEdits.add(id); else openEdits.delete(id); }
-  const k = {"add-wrap": "openAdd", "hotel-wrap": "openHotel", "ai-wrap": "openAI"}[e.target.id];
+  const k = {"add-wrap": "openAdd", "hotel-wrap": "openHotel", "ai-wrap": "openAI", "addph-wrap": "openAddPh"}[e.target.id];
   if (k && ui[k] !== e.target.open) { ui[k] = e.target.open; store.set("ui", ui); }
 }, true);
 document.addEventListener("input", e => {
@@ -2085,6 +2096,11 @@ document.addEventListener("submit", e => {
     const c = col("plan"); if (!c) return;
     w(c.add({day: ui.day, time, title, placeId: p ? p.id : "", memo:"", done:false, createdAt: now}));
     f.reset();
+  } else if (f.id === "add-phrase") {
+    const ko = $("#ph-ko").value.trim().slice(0, 80), ja = $("#ph-ja").value.trim().slice(0, 120), rd = $("#ph-rd").value.trim().slice(0, 120);
+    if (!ko || !ja) { toast("한국어와 일본어를 둘 다 적어 주세요."); return; }
+    const c = col("phrases"); if (!c) return;
+    w(c.add({ko, ja, rd, createdAt: now})); f.reset(); toast("문장을 추가했습니다.");
   } else if (f.id === "add-todo" || f.id === "add-pack") {
     const c = col("todos"); if (!c) return;
     const pack = f.id === "add-pack", text = (pack ? $("#np-pack") : $("#nt-text")).value.trim(); if (!text) return;
@@ -2170,13 +2186,13 @@ async function start(){
   if (!db) { setSync(S.loaded ? "저장된 사본" : "로그인 필요", true); return; }
   let fresh = 0;
   const timer = setTimeout(() => setSync(S.loaded ? "저장된 사본" : "연결 안 됨", true), 10000);
-  const done = () => { if (++fresh >= 7) { clearTimeout(timer); setSync("실시간 공유"); } };
+  const done = () => { if (++fresh >= 8) { clearTimeout(timer); setSync("실시간 공유"); } };
   const sub = (name) => { let first = true; db.collection(name).onSnapshot(snap => {
     S[name] = snap.docs.map(d => ({id: d.id, ...d.data()})); S.loaded = true;
     if (first && !snap.metadata.fromCache) { first = false; done(); }
     changed();
   }, () => setSync("끊김, 새로고침", true)); };
-  ["places","plan","todos","expenses","tips","guides"].forEach(sub);
+  ["places","plan","todos","expenses","tips","guides","phrases"].forEach(sub);
   let firstMeta = true;
   db.doc("meta/trip").onSnapshot(s => { metaExists = s.exists; S.meta = s.exists ? s.data() : {}; if (firstMeta && !s.metadata.fromCache) { firstMeta = false; done(); } changed(); },
     () => setSync("끊김, 새로고침", true));
