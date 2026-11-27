@@ -1451,7 +1451,7 @@ function viewTalk(){
   const t = ui.talk || {};
   const can = !!sample, {taxi} = hotelRows();
   return `<div class="quick2">${taxi ? `<button class="btn" data-show="${esc(taxi)}">택시용 숙소 주소</button>` : ""}<button class="btn soft" data-gosos="1">긴급전화·병원</button></div>
-  <section class="sheet talk">
+  ${can || !window.__WEB__ ? `  <section class="sheet talk">
     <div class="seg" role="group" aria-label="번역 방향">${[["ko", "한국어 → 일본어"], ["ja", "일본어 → 한국어"]].map(([k, l]) => `<button data-dir="${k}" aria-pressed="${(t.dir || "ko") === k}">${l}</button>`).join("")}</div>
     <div class="tkwrap">${t.q ? `<button class="tkclear" id="tk-clear" aria-label="입력 지우기">✕</button>` : ""}<textarea class="field" id="tk-in" rows="3" placeholder="${(t.dir || "ko") === "ko" ? "예: 이거 맵나요? 덜 맵게 해 주세요" : "일본어를 붙여 넣거나 말하세요"}">${esc(t.q || "")}</textarea></div>
     <div class="row">${!can && !sampleTried ? `<span class="muted grow">AI 번역 연결 중…</span>` : can ? `<button class="btn" id="tk-go" ${talkBusy ? "disabled" : ""}>${talkBusy ? "번역 중…" : "번역"}</button>` : `<span class="muted grow">AI를 쓸 수 없는 화면이라 번역은 아래 문장 모음만 됩니다.</span>`}
@@ -1459,7 +1459,7 @@ function viewTalk(){
     ${t.out ? `<div class="tk-out"><div class="big" lang="${t.outLang || "ja"}">${esc(t.out)}</div>${t.read ? `<div class="muted">발음: ${esc(t.read)}</div>` : ""}${t.back ? `<div class="back">뜻 확인: ${esc(t.back)}</div>` : ""}
       ${(t.outLang || "ja") === "ja" ? `<div class="row">${voice ? `<button class="btn soft sm" data-say="out">읽어 주기</button>` : ""}<button class="btn soft sm" data-show="out">크게 보여주기</button></div>` : ""}
       <div class="muted">AI 번역이라 틀릴 수 있습니다. 알레르기처럼 중요한 내용은 짧고 쉬운 문장으로 다시 확인하세요.</div></div>` : ""}
-  </section>
+  </section>` : `<section class="sheet"><h2>번역</h2><div class="muted">웹 버전에는 AI 번역이 없어요. 아래 문장 모음에 없는 말은 파파고로 번역해 화면을 보여 주세요.</div><a class="btn soft" href="https://papago.naver.com/?sk=ko&tk=ja" target="_blank" rel="noopener">파파고 열기 (한→일)</a></section>`}
   <section class="sheet"><div class="row"><h2 class="grow">자주 쓰는 표현</h2><span class="muted">${PHRASES.reduce((t, g) => t + g[1].length, 0)}개</span></div>
     <input class="field" id="ph-q" type="search" placeholder="찾기: 화장실, 카드, 맵다…" value="${esc(ui.phq || "")}" autocomplete="off">
     <div class="muted">일본어를 누르면 크게 보여줍니다.</div>
@@ -1768,7 +1768,7 @@ function viewPlaces(){
     <button class="area all" data-area="all" aria-pressed="${sel==="all"}">전체 <small>${pool.length}</small></button>
     ${keys.map(k => `<button class="area" data-area="${k}" aria-pressed="${sel===k}">${badge(k, true)}${area(k).name} <small>${counts[k]}</small></button>`).join("")}
   </div>
-  ${sel === "all" ? (keys.length ? `<div class="muted">지역을 고르면 그 지역 꿀팁과 AI 추천이 자동으로 나옵니다.</div>` : "") : (autoTips(sel), tipCard(sel))}
+  ${sel === "all" ? (keys.length ? `<div class="muted">지역을 고르면 그 지역 꿀팁${sample ? "과 AI 추천이 자동으로" : "이"} 나옵니다.</div>` : "") : (autoTips(sel), tipCard(sel))}
   ${S.places.length ? "" : `<div class="sheet empty">구글맵 '도쿄 맛집', '도쿄 플레이스' 목록의 장소를 불러오는 중입니다.</div>`}
   ${groups.filter(g => g[1].length).map(([k, ps]) => `<section class="sheet plgroup">
     <div class="areahead">${badge(k)}<div class="grow"><h2>${area(k).name}</h2><div class="areahead-sub muted">${area(k).line ? esc(area(k).line) + ", " : ""}${ps.length}곳</div></div></div>
@@ -1808,7 +1808,7 @@ function viewTodo(){
   <div class="muted build">앱 버전 ${BUILD} · 화면이 예전 그대로면 아래로 당겨 새로고침<br>크롬 <b>⋮ → 홈 화면에 추가</b>로 아이콘을 만들어 두면 편해요</div>`;
 }
 
-const BUILD = "11/27 23:00";  // bump on every publish
+const BUILD = "11/27 23:30";  // bump on every publish
 const isKRW = e => e.cur === "KRW";  // rows without cur are yen (older rows)
 const wonTxt = v => Math.round(Number(v) || 0).toLocaleString("ko-KR") + "원";
 // travel ledger: the two of us share one wallet, so no who-owes-whom. Yen and won add up via the typed rate.
