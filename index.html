@@ -678,6 +678,35 @@ header .route .kanji{font-size:22px}header .dd{font-size:18px}header .sync{font-
 .tile::after{display:none}
 .phr.top10{margin-bottom:6px}
 @media (min-width:900px){main.wrap,header.wrap{zoom:1.08}}
+/* ---------- colour, sparingly (11/28): one accent (Tokyo Tower orange) + food/sight tints ---------- */
+:root[data-skin="mono"]{--pt:#ea580c;--on-pt:#ffffff;--food:#c2410c;--food-bg:#fff1e7;--visit:#2563eb;--visit-bg:#e9f0fd}
+@media (prefers-color-scheme: dark){:root[data-skin="mono"]:not([data-theme="light"]){--pt:#fb7a3c;--on-pt:#18181b;--food:#fdba8c;--food-bg:#3b2417;--visit:#93b4f8;--visit-bg:#17233b}}
+:root[data-skin="mono"] header .dd,:root[data-skin="mono"] .count .days{color:var(--pt)}
+:root[data-skin="mono"] nav.tabs a[aria-current="page"]{color:var(--pt)}
+:root[data-skin="mono"] nav.tabs a[aria-current="page"]::before{background:var(--pt)}
+:root[data-skin="mono"] .daytabs button[aria-pressed="true"]{background:var(--pt);border-color:var(--pt);color:var(--on-pt)}
+:root[data-skin="mono"] .daytabs button[aria-pressed="true"] b{color:var(--on-pt)}
+:root[data-skin="mono"] .subtabs a[aria-current="page"]{background:var(--pt);color:var(--on-pt)}
+:root[data-skin="mono"] .altbtn{background:var(--pt);border-color:var(--pt);color:var(--on-pt)}
+:root[data-skin="mono"] .altbtn[aria-expanded="true"]{background:var(--paper);color:var(--pt)}
+:root[data-skin="mono"] .nextdl b{background:var(--pt);color:var(--on-pt)}
+:root[data-skin="mono"] .nowcard{background:var(--pt);color:var(--on-pt)}
+:root[data-skin="mono"] ol.stops>li.now .stop-name,:root[data-skin="mono"] ol.stops>li.now .time{color:var(--pt)}
+.tile.food{background:var(--food-bg);color:var(--food)}.tile.visit{background:var(--visit-bg);color:var(--visit)}
+/* at a glance (11/28) */
+:root[data-skin="mono"]{--food-s:#ea580c;--visit-s:#2563eb}
+@media (prefers-color-scheme: dark){:root[data-skin="mono"]:not([data-theme="light"]){--food-s:#c2410c;--visit-s:#2f6fe0}}
+ol.stops .tile.food{background:var(--food-s);color:#fff}ol.stops .tile.visit{background:var(--visit-s);color:#fff}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 1px}
+.ktag,.rtag{font:inherit;font-size:11.5px;font-weight:700;line-height:1;padding:4px 7px;border-radius:6px;white-space:nowrap}
+.ktag.food{background:var(--food-bg);color:var(--food)}.ktag.visit{background:var(--visit-bg);color:var(--visit)}
+.rtag{border:1.5px solid var(--pt);color:var(--pt);background:none;cursor:pointer}
+.rtag.done{border-color:var(--line);color:var(--muted)}
+ol.stops>li{--c:#d4d4d8!important}
+ol.stops>li.now{--c:var(--pt)!important}
+ol.stops>li.past{opacity:.45}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) ol.stops>li{--c:#3f3f46!important}}
+:root[data-skin="mono"] .plrow .tag{background:var(--pt);color:var(--on-pt);font-weight:700}
 #pl-q{background:var(--paper);box-shadow:0 0 0 1px var(--line)}  /* outside a card it sat on the same grey as the page */
 .x{font-size:20px;line-height:1;color:var(--muted)}
 .x.armed{font-size:13px}
@@ -800,7 +829,7 @@ const CAT_ICON = {"스시·해산물": "fish", "라멘": "bowl", "우동·면": 
   "이자카야·골목": "glass", "디저트·카페": "cup", "야경·전망": "tower", "놀거리": "star", "쇼핑": "bag", "숙소": "bed"};
 const catOfP = p => (CATS.find(([, re]) => re.test(p.cat || "")) || [])[0] || "기타";
 const iconOf = p => !p ? "pin" : CAT_ICON[catOfP(p)] || (p.kind === "food" ? "fork" : "pin");
-const tile = (p, big) => `<span class="tile${big ? " big" : ""}" style="--c:${p ? area(p.area).c : "transparent"}" aria-hidden="true">${ico(iconOf(p))}</span>`;
+const tile = (p, big) => `<span class="tile${big ? " big" : ""}${p ? ((p.kind || "visit") === "food" ? " food" : " visit") : ""}" style="--c:${p ? area(p.area).c : "transparent"}" aria-hidden="true">${ico(iconOf(p))}</span>`;
 const badge = () => "";  // area badges removed (11/28): names alone read clearer
 
 
@@ -885,11 +914,16 @@ function viewPlan(){
       const p = placeById(i.placeId);
       const k = p ? p.area : "etc";
       const op = openStops.has(i.id) || altOpen === i.id || titleEdit === i.id || openEdits.has(i.id);  // open: details and edit tools show
-      return `<li class="${i.done ? "done" : ""}${i.id === nowId ? " now" : ""}${op ? " open" : ""}" data-id="${i.id}" style="--c:${area(k).c}">
+      const past = ui.day === todayKey() && i.time && i.time < nowHM() && i.id !== nowId;
+      const td = i.todo && S.todos.find(t => t.id === i.todo);  // reservation todo linked to this stop
+      const kindTag = p ? ((p.kind || "visit") === "food" ? `<span class="ktag food">식사</span>` : `<span class="ktag visit">구경</span>`) : "";
+      const resv = td ? (td.done ? `<span class="rtag done">예약 완료 ✓</span>` : `<button class="rtag" data-gotodo="1">예약 필요</button>`) : "";
+      return `<li class="${i.done ? "done" : ""}${i.id === nowId ? " now" : ""}${op ? " open" : ""}${past ? " past" : ""}" data-id="${i.id}" style="--c:${area(k).c}">
         <input class="time" id="tm-${i.id}" data-time="${i.id}" value="${esc(i.time)}" placeholder="--:--" inputmode="numeric" maxlength="5" ${dis()} aria-label="시간 (예: 13:30)">
         ${tile(p)}
         <div class="grow"><div class="stop-name">${titleEdit === i.id && !readOnly ? `<input class="field tedit" id="te-${i.id}" data-title="${i.id}" value="${esc(i.title)}" maxlength="60" enterkeyhint="done" aria-label="일정 이름">`
           : `${p ? `<button class="linkish" data-place="${p.id}">${esc(i.title)}</button>` : readOnly ? esc(i.title) : `<button class="linkish plain" data-tedit="${i.id}">${esc(i.title)}</button>`}${readOnly || !op ? "" : `<button class="pen" data-tedit="${i.id}" aria-label="${esc(i.title)} 이름 고치기">${ico("pen")}</button>`}`}</div>
+          ${kindTag || resv ? `<div class="tags">${kindTag}${resv}</div>` : ""}
           ${wayLine(p)}
           ${op && p ? `<div class="cat">${esc(p.cat)}, ${esc(area(k).name)}</div>${p.note ? `<span class="note">${esc(p.note)}</span>` : ""}` : ""}
           ${op && i.info ? `<div class="cat${readOnly ? "" : " tapedit"}" data-edf="${i.id}:info">${esc(i.info)}</div>` : ""}
@@ -1141,7 +1175,7 @@ function drawMap(){
   claim(v.x + px((box.width || 343) - 58), v.y, v.x + v.w, v.y + px(150));
   for (const G of groups) { const g = G.m;
     if (g.length === 1) { const [p, x, y] = g[0];
-      marks += `<circle class="m-pt${dim}" cx="${x}" cy="${y}" r="${px(md === "all" ? 7 : 5)}" style="fill:${area(p.area).c};stroke-width:${px(2)}px" data-place="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}"><title>${esc(p.name)}</title></circle>`;
+      marks += `<circle class="m-pt${dim}" cx="${x}" cy="${y}" r="${px(md === "all" ? 7 : 5)}" style="fill:${(p.kind || "visit") === "food" ? "var(--food)" : "var(--visit)"};stroke-width:${px(2)}px" data-place="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}"><title>${esc(p.name)}</title></circle>`;
       claim(x - px(7), y - px(7), x + px(7), y + px(7)); if (zoomed && md === "all") pend.push([x, y, p.name]); }
     else { const {cx, cy} = G, rr = 13 + Math.min(g.length, 9); claim(cx - px(rr + 2), cy - px(rr + 2), cx + px(rr + 2), cy + px(rr + 2));
       if (g.length >= 4) { const cnt = {}; g.forEach(([p]) => cnt[p.area] = (cnt[p.area] || 0) + 1);
@@ -1759,7 +1793,7 @@ function viewPlaces(){
   const counts = {}; pool.forEach(p => counts[p.area] = (counts[p.area] || 0) + 1);
   const keys = Object.keys(AREAS).filter(k => counts[k]);
   const sel = keys.includes(ui.area) ? ui.area : "all";
-  const planned = {}; S.plan.forEach(i => { if (i.placeId) (planned[i.placeId] ||= []).push(DAYS.find(x => x.d === i.day)?.m || i.day); });
+  const planned = {}; S.plan.forEach(i => { if (i.placeId) (planned[i.placeId] ||= []).push(DAYS.find(x => x.d === i.day)?.label || i.day); });
   const groups = (sel === "all" ? keys : [sel]).map(k => [k, pool.filter(p => p.area === k).sort((a,b)=>(a.order||999)-(b.order||999))]);
   const kc = k => S.places.filter(p => (p.kind || "visit") === k).length;
   return `
@@ -1834,7 +1868,7 @@ function viewTodo(){
   <div class="muted build">앱 버전 ${BUILD} · 화면이 예전 그대로면 아래로 당겨 새로고침<br>크롬 <b>⋮ → 홈 화면에 추가</b>로 아이콘을 만들어 두면 편해요</div>`;
 }
 
-const BUILD = "11/28 00:30";  // bump on every publish
+const BUILD = "11/28 01:30";  // bump on every publish
 const isKRW = e => e.cur === "KRW";  // rows without cur are yen (older rows)
 const wonTxt = v => Math.round(Number(v) || 0).toLocaleString("ko-KR") + "원";
 // travel ledger: the two of us share one wallet, so no who-owes-whom. Yen and won add up via the typed rate.
@@ -1936,6 +1970,7 @@ document.addEventListener("click", e => {
   else if (b.dataset.area) { ui.area = b.dataset.area; store.set("ui", ui); render(); }
   else if (b.dataset.kind) { ui.kind = b.dataset.kind; store.set("ui", ui); render(); }
   else if (b.dataset.gosos) $("#sos").scrollIntoView({behavior: "smooth", block: "start"});
+  else if (b.dataset.gotodo) { location.hash = "todo"; }
   else if (b.dataset.exp) { const id = b.dataset.exp; if (openStops.has(id)) { openStops.delete(id); openEdits.delete(id); if (altOpen === id) altOpen = null; } else openStops.add(id); render(); }
   else if (b.dataset.tedit) { titleEdit = b.dataset.tedit; render(); const t = $("#te-" + titleEdit); if (t) { t.focus(); t.select(); } }
   else if (b.dataset.alt) { altOpen = altOpen === b.dataset.alt ? null : b.dataset.alt; render(); }
