@@ -882,14 +882,14 @@ function viewPlan(){
           ${i.memo ? `<div class="memo-show">메모: ${esc(i.memo)}</div>` : ""}
           <div class="stopacts">${paneUrl(p) ? `<a class="src" href="${paneUrl(p)}" target="_blank" rel="noopener">입구 보기</a>` : ""}${/^https:\/\//.test(i.src || "") ? `<a class="src" href="${esc(i.src)}" target="_blank" rel="noopener">출처${i.checked ? ` ${esc(i.checked)}` : ""}</a>` : ""}
           ${p && p.id !== S.meta.hotelId && !readOnly ? `<button class="altbtn" data-alt="${i.id}" aria-expanded="${altOpen === i.id}">${altOpen === i.id ? "대안 닫기" : "대신 갈 곳"}</button>` : ""}
-          ${readOnly ? "" : `<details class="stopedit" id="ed-${i.id}" ${openEdits.has(i.id) ? "open" : ""}><summary>고치기 · 바꾸기 · 삭제</summary>
+          ${readOnly ? "" : `<details class="stopedit" id="ed-${i.id}" ${openEdits.has(i.id) ? "open" : ""}><summary>고치기 · 바꾸기</summary>
           <label class="edl">일정 이름<input class="memo" id="tt-${i.id}" data-title="${i.id}" value="${esc(i.title)}" maxlength="60"></label>
           <label class="edl">메모<input class="memo" id="mm-${i.id}" data-memo="${i.id}" value="${esc(i.memo)}" placeholder="예: 2층 창가, 현금만"></label>
           <label class="edl">안내 (회색 글)<textarea class="memo" id="fi-${i.id}" data-pfield="info" data-pid="${i.id}" rows="2" maxlength="300">${esc(i.info || "")}</textarea></label>
           <label class="edl">주의 (회색 상자)<textarea class="memo" id="fw-${i.id}" data-pfield="warn" data-pid="${i.id}" rows="2" maxlength="300">${esc(i.warn || "")}</textarea></label>
           <div class="muted">시각은 왼쪽 시각 칸을 눌러 바꿉니다.</div>
           <select class="swap" data-swap="${i.id}" id="sw-${i.id}" aria-label="${esc(i.title)} 다른 곳으로 바꾸기"><option value="">다른 곳으로 바꾸기</option>${swapOptions(p)}</select>
-          <div class="row" style="justify-content:flex-end"><button class="x delplan" data-del="plan/${i.id}">이 일정 삭제</button></div></details>`}</div>
+          </details><button class="x delplan" data-del="plan/${i.id}" aria-label="${esc(i.title)} 삭제">삭제</button>`}</div>
           ${altOpen === i.id && p ? altBox(i) : ""}</div>
         <div class="side">${readOnly ? "" : `<button class="grip" data-grip="${i.id}" aria-label="${esc(i.title)} 순서 바꾸기: 끌거나 위아래 화살표">≡</button>`}<input type="checkbox" class="chk" id="dn-${i.id}" data-done="${i.id}" ${i.done?"checked":""} ${dis()} aria-label="다녀옴"></div>
       </li>${legLi(p, items[n + 1])}`; }).join("")}</ol>`
@@ -1808,7 +1808,7 @@ function viewTodo(){
   <div class="muted build">앱 버전 ${BUILD} · 화면이 예전 그대로면 아래로 당겨 새로고침<br>크롬 <b>⋮ → 홈 화면에 추가</b>로 아이콘을 만들어 두면 편해요</div>`;
 }
 
-const BUILD = "11/27 23:30";  // bump on every publish
+const BUILD = "11/27 23:45";  // bump on every publish
 const isKRW = e => e.cur === "KRW";  // rows without cur are yen (older rows)
 const wonTxt = v => Math.round(Number(v) || 0).toLocaleString("ko-KR") + "원";
 // travel ledger: the two of us share one wallet, so no who-owes-whom. Yen and won add up via the typed rate.
