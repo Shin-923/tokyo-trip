@@ -1,0 +1,146 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#18181b"><meta name="robots" content="noindex">
+<title>서울 데이트</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>window.__SUPABASE__ = {"url":"https://ovibsxqkupwjcuhteodi.supabase.co","anonKey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92aWJzeHFrdXB3amN1aHRlb2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3Nzc2MzcsImV4cCI6MjExMTM1MzYzN30.SmN6s9BSp6y4pRPwQZiQMZbO8NxUE83I2BX7KnmCZCQ"};</script>
+<style>
+:root{--bg:#eceff3;--paper:#fbfcfd;--ink:#1c2230;--muted:#4f586a;--line:#d7dce5;--ai:#22397a;--ai-soft:#e3e8f5;--on-ai:#fff;--warn:#9a4217;--warn-soft:#f8e9df;--f:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#111520;--paper:#1a1f2c;--ink:#e8ebf2;--muted:#a3abbb;--line:#2c3344;--ai:#8fa6e8;--ai-soft:#24304d;--on-ai:#111520;--warn:#f0a77a;--warn-soft:#3a2a20}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.5;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:640px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:8px}header h1{font-size:24px;margin:0;flex:1}
+a{color:var(--ai)}.muted{color:var(--muted);font-size:14px}
+nav{display:flex;gap:8px;margin:8px 0 16px}
+nav button{flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;font-weight:600}
+nav button[aria-pressed=true]{background:var(--ai);color:var(--on-ai);border-color:var(--ai)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.banner{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+h2{font-size:17px;margin:20px 0 8px}
+form{display:grid;gap:8px}form .row{display:flex;gap:8px}form .row>*{flex:1;min-width:0}
+input,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+textarea{min-height:56px;resize:vertical}
+label{font-size:13px;color:var(--muted);display:grid;gap:2px}
+.btn{font:inherit;font-size:14px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;cursor:pointer;display:inline-block}
+.btn.pri{background:var(--ai);color:var(--on-ai);border-color:var(--ai);font-weight:600}
+.btn.del{color:var(--warn)}.btn.arm{background:var(--warn);color:#fff;border-color:var(--warn)}
+.item{display:flex;gap:12px;align-items:flex-start}.item .t{font-weight:700;min-width:48px;color:var(--ai)}.item .b{flex:1;min-width:0}
+.item .name{font-weight:600}.item .memo{white-space:pre-wrap;color:var(--muted);font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
+</style></head><body><main>
+<header><h1>서울 데이트</h1><a href="./" class="btn">처음으로</a></header>
+<div id="msg"></div>
+<nav><button type="button" data-tab="course">코스</button><button type="button" data-tab="places">찜 목록</button></nav>
+<section id="course" hidden>
+  <form id="fc" class="card" autocomplete="off">
+    <div class="row"><label>날짜 (비우면 미정)<input type="date" name="date"></label><label>시간<input type="time" name="time"></label></div>
+    <label>어디서 뭐 하기<input name="title" required maxlength="80"></label>
+    <label>메모<textarea name="memo" maxlength="500"></textarea></label>
+    <div class="acts"><button class="btn pri">코스에 넣기</button><button type="button" class="btn" data-cancel hidden>고치기 취소</button></div>
+  </form>
+  <div id="lc"></div>
+</section>
+<section id="places" hidden>
+  <form id="fp" class="card" autocomplete="off">
+    <label>가고 싶은 곳<input name="name" required maxlength="80"></label>
+    <label>메모 (메뉴·가격·영업시간)<textarea name="memo" maxlength="500"></textarea></label>
+    <label>지도 링크 (선택, 네이버·카카오 공유 링크)<input name="link" type="url" placeholder="https://naver.me/…"></label>
+    <div class="acts"><button class="btn pri">찜하기</button><button type="button" class="btn" data-cancel hidden>고치기 취소</button></div>
+  </form>
+  <div id="lp"></div>
+</section>
+</main>
+<script>
+// Seoul date planner: same Supabase table as Tokyo, its own key (#s=… once, then stored as "seoulKey"), so the two never share rows.
+// Tokyo uses localStorage tripKey/cache/pendingOps/ui on this origin; every key here starts with "seoul".
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const LS = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }};
+const m = location.hash.match(/^#s=([A-Za-z0-9_-]{32,})$/);
+if (m) { LS.set("seoulKey", m[1]); history.replaceState(null, "", location.pathname); }
+const key = LS.get("seoulKey");
+const msg = (t, warn = true) => { $("#msg").innerHTML = t ? `<div class="${warn ? "banner" : "muted"}">${t}</div>` : ""; };
+
+let data = {course: [], places: []};
+try { data = JSON.parse(LS.get("seoulCache")) || data; } catch (e) {}
+let tab = LS.get("seoulTab") === "places" ? "places" : "course", editing = {course: null, places: null}, armed = null;
+
+const sb = key && window.supabase && window.__SUPABASE__ ? supabase.createClient(__SUPABASE__.url, __SUPABASE__.anonKey, {global: {headers: {"x-trip": key}}, auth: {persistSession: false}}) : null;
+async function load() {
+  if (!sb) return;
+  const {data: rows, error} = await sb.from("docs").select("col,id,data").in("col", ["course", "places"]);
+  if (error) return msg(navigator.onLine ? "불러오지 못했습니다: " + esc(error.message) : "오프라인입니다. 마지막으로 받은 내용을 보여 줍니다.");
+  data = {course: [], places: []};
+  rows.forEach(r => data[r.col].push({id: r.id, ...r.data}));
+  LS.set("seoulCache", JSON.stringify(data)); msg(""); render();
+}
+async function save(col, id, d) {
+  const {error} = await sb.from("docs").upsert({trip: key, col, id, data: d, updated_at: new Date().toISOString()});
+  if (error) { msg("저장하지 못했습니다" + (navigator.onLine ? ": " + esc(error.message) : " (오프라인). 연결된 뒤 다시 해 주세요.")); return false; }
+  await load(); return true;
+}
+async function del(col, id) {
+  const {error} = await sb.from("docs").delete().eq("col", col).eq("id", id);
+  if (error) return msg("지우지 못했습니다: " + esc(error.message));
+  load();
+}
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const naver = q => "https://map.naver.com/p/search/" + encodeURIComponent(q);
+const kakao = q => "https://map.kakao.com/?q=" + encodeURIComponent(q);
+const safeUrl = u => /^https:\/\//i.test(u || "") ? u : "";
+const dayLabel = d => { if (!d) return "날짜 미정"; const t = new Date(d + "T00:00:00"); return `${t.getMonth() + 1}월 ${t.getDate()}일 (${"일월화수목금토"[t.getDay()]})`; };
+const delBtn = (col, id) => `<button type="button" class="btn del${armed === col + "/" + id ? " arm" : ""}" data-del="${col}/${id}">${armed === col + "/" + id ? "한 번 더 누르면 삭제" : "삭제"}</button>`;
+
+function render() {
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === tab));
+  $("#course").hidden = tab !== "course"; $("#places").hidden = tab !== "places";
+  const C = [...data.course].sort((a, b) => ((a.date || "9") + (a.time || "99")).localeCompare((b.date || "9") + (b.time || "99")) || a.createdAt - b.createdAt);
+  let html = "", last = null;
+  C.forEach(c => {
+    if (c.date !== last || html === "") { html += `<h2>${dayLabel(c.date)}</h2>`; last = c.date; }
+    html += `<div class="card"><div class="item"><div class="t">${esc(c.time) || "–"}</div><div class="b"><div class="name">${esc(c.title)}</div>${c.memo ? `<div class="memo">${esc(c.memo)}</div>` : ""}
+      <div class="acts"><a class="btn" href="${naver(c.title)}" target="_blank" rel="noopener">네이버지도</a><a class="btn" href="${kakao(c.title)}" target="_blank" rel="noopener">카카오맵</a><button type="button" class="btn" data-edit="course/${c.id}">고치기</button>${delBtn("course", c.id)}</div></div></div></div>`;
+  });
+  $("#lc").innerHTML = html || `<p class="muted">아직 코스가 없습니다. 위에서 넣거나 찜 목록에서 ‘코스에 넣기’를 누르세요.</p>`;
+  const P = [...data.places].sort((a, b) => b.createdAt - a.createdAt);
+  $("#lp").innerHTML = P.map(p => `<div class="card"><div class="name">${esc(p.name)}</div>${p.memo ? `<div class="memo">${esc(p.memo)}</div>` : ""}
+    <div class="acts">${safeUrl(p.link) ? `<a class="btn" href="${esc(p.link)}" target="_blank" rel="noopener">지도 링크</a>` : ""}<a class="btn" href="${naver(p.name)}" target="_blank" rel="noopener">네이버지도</a><button type="button" class="btn" data-tocourse="${p.id}">코스에 넣기</button><button type="button" class="btn" data-edit="places/${p.id}">고치기</button>${delBtn("places", p.id)}</div></div>`).join("")
+    || `<p class="muted">아직 찜한 곳이 없습니다.</p>`;
+}
+function fill(col, item) {
+  const f = col === "course" ? $("#fc") : $("#fp");
+  editing[col] = item ? item.id : null;
+  [...f.elements].forEach(el => { if (el.name) el.value = item ? item[el.name] || "" : ""; });
+  f.querySelector("button.pri").textContent = item ? "고친 내용 저장" : col === "course" ? "코스에 넣기" : "찜하기";
+  f.querySelector("[data-cancel]").hidden = !item;
+  if (item) f.scrollIntoView({behavior: "smooth"});
+}
+async function submit(col, e) {
+  e.preventDefault(); if (!sb) return;
+  const f = e.target, d = Object.fromEntries([...f.elements].filter(el => el.name).map(el => [el.name, el.value.trim()]));
+  if (col === "places" && d.link && !safeUrl(d.link)) return msg("지도 링크는 https:// 로 시작해야 합니다.");
+  const id = editing[col] || rid(), old = data[col].find(x => x.id === id);
+  if (await save(col, id, {...(old || {createdAt: Date.now()}), ...d, id: undefined})) fill(col, null);
+}
+$("#fc").addEventListener("submit", e => submit("course", e));
+$("#fp").addEventListener("submit", e => submit("places", e));
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.tab) { tab = b.dataset.tab; LS.set("seoulTab", tab); render(); }
+  else if (b.hasAttribute("data-cancel")) fill(b.closest("form").id === "fc" ? "course" : "places", null);
+  else if (b.dataset.edit) { const [c, id] = b.dataset.edit.split("/"); fill(c, data[c].find(x => x.id === id)); }
+  else if (b.dataset.del) { if (armed === b.dataset.del) { armed = null; const [c, id] = b.dataset.del.split("/"); del(c, id); } else { armed = b.dataset.del; render(); } }
+  else if (b.dataset.tocourse) { const p = data.places.find(x => x.id === b.dataset.tocourse);
+    if (p && await save("course", rid(), {date: "", time: "", title: p.name, memo: p.memo || "", createdAt: Date.now()})) { tab = "course"; LS.set("seoulTab", tab); render(); } }
+});
+if (!key) msg("서울 열쇠가 없는 주소로 열렸습니다. 재하가 보낸 서울 링크(끝에 #s=…가 붙은 것)로 한 번 열어 주세요. 그다음부터는 이 폰에서 그냥 열립니다.");
+render(); load();
+// ponytail: 30 s poll instead of realtime; fine for two people editing now and then
+setInterval(() => { if (!document.hidden) load(); }, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body></html>
