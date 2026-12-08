@@ -4,10 +4,9 @@
 <title>둘이서</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <script>
-// Old links keep working: the Tokyo key link (#k=…) and Tokyo screens (#plan, #map…) go straight to the Tokyo app, #s=… to Seoul.
+// Old links keep working: the trip key link (#k=…, also unlocks Seoul) and Tokyo screens (#plan, #map…) go straight to the Tokyo app.
 (function () { const h = location.hash;
-  if (/^#k=/.test(h) || /^#(plan|map|places|talk|todo|money)$/.test(h)) location.replace("tokyo.html" + h);
-  else if (/^#s=/.test(h)) location.replace("seoul.html" + h); })();
+  if (/^#k=/.test(h) || /^#(plan|map|places|talk|todo|money)$/.test(h)) location.replace("tokyo.html" + h); })();
 </script>
 <style>
 :root{--bg:#eceff3;--paper:#fbfcfd;--ink:#1c2230;--muted:#4f586a;--line:#d7dce5;--ai:#22397a;--shu:#c8402a;--f:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
