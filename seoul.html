@@ -3,10 +3,11 @@
 <meta name="theme-color" content="#18181b"><meta name="robots" content="noindex">
 <title>서울 데이트</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>window.__SUPABASE__ = {"url":"https://ovibsxqkupwjcuhteodi.supabase.co","anonKey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92aWJzeHFrdXB3amN1aHRlb2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3Nzc2MzcsImV4cCI6MjExMTM1MzYzN30.SmN6s9BSp6y4pRPwQZiQMZbO8NxUE83I2BX7KnmCZCQ"};</script>
 <style>
-:root{--bg:#eceff3;--paper:#fbfcfd;--ink:#1c2230;--muted:#4f586a;--line:#d7dce5;--ai:#22397a;--ai-soft:#e3e8f5;--on-ai:#fff;--warn:#9a4217;--warn-soft:#f8e9df;--f:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+:root{color-scheme:light dark;--bg:#eceff3;--paper:#fbfcfd;--ink:#1c2230;--muted:#4f586a;--line:#d7dce5;--ai:#22397a;--ai-soft:#e3e8f5;--on-ai:#fff;--warn:#9a4217;--warn-soft:#f8e9df;--f:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 @media (prefers-color-scheme:dark){:root{--bg:#111520;--paper:#1a1f2c;--ink:#e8ebf2;--muted:#a3abbb;--line:#2c3344;--ai:#8fa6e8;--ai-soft:#24304d;--on-ai:#111520;--warn:#f0a77a;--warn-soft:#3a2a20}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.5;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
@@ -19,6 +20,7 @@ nav button[aria-pressed=true]{background:var(--ai);color:var(--on-ai);border-col
 .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
 .banner{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:12px 14px;margin-bottom:12px}
 h2{font-size:17px;margin:20px 0 8px}
+details.card{padding:0}details.card>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:600;color:var(--ai)}details.card>summary::-webkit-details-marker{display:none}details.card>form{padding:0 14px 14px}
 form{display:grid;gap:8px}form .row{display:flex;gap:8px}form .row>*{flex:1;min-width:0}
 input,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
 textarea{min-height:56px;resize:vertical}
@@ -27,29 +29,29 @@ label{font-size:13px;color:var(--muted);display:grid;gap:2px}
 .btn.pri{background:var(--ai);color:var(--on-ai);border-color:var(--ai);font-weight:600}
 .btn.del{color:var(--warn)}.btn.arm{background:var(--warn);color:#fff;border-color:var(--warn)}
 .item{display:flex;gap:12px;align-items:flex-start}.item .t{font-weight:700;min-width:48px;color:var(--ai)}.item .b{flex:1;min-width:0}
-.item .name{font-weight:600}.item .memo{white-space:pre-wrap;color:var(--muted);font-size:14px}
-.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.name{font-weight:600}.memo{white-space:pre-wrap;color:var(--muted);font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.acts .btn{font-size:13px;padding:5px 10px}.acts .end{margin-left:auto}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
 </style></head><body><main>
 <header><h1>서울 데이트</h1><a href="./" class="btn">처음으로</a></header>
 <div id="msg"></div>
 <nav><button type="button" data-tab="course">코스</button><button type="button" data-tab="places">찜 목록</button></nav>
 <section id="course" hidden>
-  <form id="fc" class="card" autocomplete="off">
+  <details class="card" id="dc"><summary>+ 코스 추가</summary><form id="fc" autocomplete="off">
     <div class="row"><label>날짜 (비우면 미정)<input type="date" name="date"></label><label>시간<input type="time" name="time"></label></div>
     <label>어디서 뭐 하기<input name="title" required maxlength="80"></label>
     <label>메모<textarea name="memo" maxlength="500"></textarea></label>
     <div class="acts"><button class="btn pri">코스에 넣기</button><button type="button" class="btn" data-cancel hidden>고치기 취소</button></div>
-  </form>
+  </form></details>
   <div id="lc"></div>
 </section>
 <section id="places" hidden>
-  <form id="fp" class="card" autocomplete="off">
+  <details class="card" id="dp"><summary>+ 찜 추가</summary><form id="fp" autocomplete="off">
     <label>가고 싶은 곳<input name="name" required maxlength="80"></label>
     <label>메모 (메뉴·가격·영업시간)<textarea name="memo" maxlength="500"></textarea></label>
     <label>지도 링크 (선택, 네이버·카카오 공유 링크)<input name="link" type="url" placeholder="https://naver.me/…"></label>
     <div class="acts"><button class="btn pri">찜하기</button><button type="button" class="btn" data-cancel hidden>고치기 취소</button></div>
-  </form>
+  </form></details>
   <div id="lp"></div>
 </section>
 </main>
@@ -101,13 +103,13 @@ function render() {
   let html = "", last = null;
   C.forEach(c => {
     if (c.date !== last || html === "") { html += `<h2>${dayLabel(c.date)}</h2>`; last = c.date; }
-    html += `<div class="card"><div class="item"><div class="t">${esc(c.time) || "–"}</div><div class="b"><div class="name">${esc(c.title)}</div>${c.memo ? `<div class="memo">${esc(c.memo)}</div>` : ""}
-      <div class="acts"><a class="btn" href="${naver(c.title)}" target="_blank" rel="noopener">네이버지도</a><a class="btn" href="${kakao(c.title)}" target="_blank" rel="noopener">카카오맵</a><button type="button" class="btn" data-edit="course/${c.id}">고치기</button>${delBtn("course", c.id)}</div></div></div></div>`;
+    html += `<div class="card"><div class="item"><div class="t">${esc(c.time) || "–"}</div><div class="b"><div class="name">${esc(c.title)}</div>${c.memo ? `<div class="memo">${esc(c.memo)}</div>` : ""}</div></div>
+      <div class="acts"><a class="btn" href="${naver(c.title)}" target="_blank" rel="noopener">네이버지도</a><a class="btn" href="${kakao(c.title)}" target="_blank" rel="noopener">카카오맵</a><span class="end"></span><button type="button" class="btn" data-edit="course/${c.id}">고치기</button>${delBtn("course", c.id)}</div></div>`;
   });
-  $("#lc").innerHTML = html || `<p class="muted">아직 코스가 없습니다. 위에서 넣거나 찜 목록에서 ‘코스에 넣기’를 누르세요.</p>`;
+  $("#lc").innerHTML = html || `<p class="muted">아직 코스가 없습니다. ‘+ 코스 추가’를 누르거나 찜 목록에서 ‘코스에 넣기’를 누르세요.</p>`;
   const P = [...data.places].sort((a, b) => b.createdAt - a.createdAt);
   $("#lp").innerHTML = P.map(p => `<div class="card"><div class="name">${esc(p.name)}</div>${p.memo ? `<div class="memo">${esc(p.memo)}</div>` : ""}
-    <div class="acts">${safeUrl(p.link) ? `<a class="btn" href="${esc(p.link)}" target="_blank" rel="noopener">지도 링크</a>` : ""}<a class="btn" href="${naver(p.name)}" target="_blank" rel="noopener">네이버지도</a><button type="button" class="btn" data-tocourse="${p.id}">코스에 넣기</button><button type="button" class="btn" data-edit="places/${p.id}">고치기</button>${delBtn("places", p.id)}</div></div>`).join("")
+    <div class="acts"><a class="btn" href="${safeUrl(p.link) ? esc(p.link) : naver(p.name)}" target="_blank" rel="noopener">${safeUrl(p.link) ? "지도 링크" : "네이버지도"}</a><button type="button" class="btn" data-tocourse="${p.id}">코스에 넣기</button><span class="end"></span><button type="button" class="btn" data-edit="places/${p.id}">고치기</button>${delBtn("places", p.id)}</div></div>`).join("")
     || `<p class="muted">아직 찜한 곳이 없습니다.</p>`;
 }
 function fill(col, item) {
@@ -116,7 +118,8 @@ function fill(col, item) {
   [...f.elements].forEach(el => { if (el.name) el.value = item ? item[el.name] || "" : ""; });
   f.querySelector("button.pri").textContent = item ? "고친 내용 저장" : col === "course" ? "코스에 넣기" : "찜하기";
   f.querySelector("[data-cancel]").hidden = !item;
-  if (item) f.scrollIntoView({behavior: "smooth"});
+  f.closest("details").open = !!item;
+  if (item) f.closest("details").scrollIntoView({behavior: "smooth"});
 }
 async function submit(col, e) {
   e.preventDefault(); if (!sb) return;
