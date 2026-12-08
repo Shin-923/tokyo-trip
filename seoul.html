@@ -34,7 +34,7 @@ label{font-size:13px;color:var(--muted);display:grid;gap:2px}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
 </style></head><body><main>
 <header><h1>서울 데이트</h1><a href="./" class="btn">처음으로</a></header>
-<div id="msg"></div>
+<div id="kakao"></div><div id="msg"></div>
 <nav><button type="button" data-tab="course">코스</button><button type="button" data-tab="places">찜 목록</button></nav>
 <section id="course" hidden>
   <details class="card" id="dc"><summary>+ 코스 추가</summary><form id="fc" autocomplete="off">
@@ -62,7 +62,10 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const LS = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }};
 const m = location.hash.match(/^#s=([A-Za-z0-9_-]{32,})$/);
-if (m) { LS.set("seoulKey", m[1]); history.replaceState(null, "", location.pathname); }
+// KakaoTalk's in-app browser keeps its own storage: keep #s=… in the address so "다른 브라우저로 열기" carries the key to Chrome
+const inKakao = /KAKAOTALK/i.test(navigator.userAgent);
+if (m) { LS.set("seoulKey", m[1]); if (!inKakao) history.replaceState(null, "", location.pathname); }
+if (inKakao) $("#kakao").innerHTML = `<div class="banner"><b>카톡 안에서 열려 있어요.</b> 오른쪽 <b>⋮ → 다른 브라우저로 열기</b>를 눌러 크롬에서 여세요. 크롬에서 <b>⋮ → 홈 화면에 추가</b>를 해 두면 다음부터 아이콘으로 바로 열립니다.</div>`;
 const key = LS.get("seoulKey");
 const msg = (t, warn = true) => { $("#msg").innerHTML = t ? `<div class="${warn ? "banner" : "muted"}">${t}</div>` : ""; };
 
