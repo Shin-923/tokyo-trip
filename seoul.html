@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#18181b"><meta name="robots" content="noindex">
-<title>서울 데이트</title>
+<title>국내 데이트</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -22,7 +22,13 @@ nav button[aria-pressed=true]{background:var(--ai);color:var(--on-ai);border-col
 h2{font-size:17px;margin:20px 0 8px}h2.day{display:flex;align-items:center;justify-content:space-between;gap:8px}h2.day .btn{font-size:14px;font-weight:600;min-height:36px}
 details.card{padding:0}details.card>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:600;color:var(--ai)}details.card>summary::-webkit-details-marker{display:none}details.card>form{padding:0 14px 14px}
 form{display:grid;gap:8px}form .row{display:flex;gap:8px}form .row>*{flex:1;min-width:0}
-input,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.chips button{font:inherit;font-size:15px;min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}.chips small{opacity:.7;margin-left:4px}
+h3{font-size:14px;color:var(--muted);margin:14px 0 6px}
+.chk{display:flex;gap:10px;align-items:center;font-size:16px;color:var(--ink);cursor:pointer}.chk input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--ai)}
+.card.done .name{text-decoration:line-through;color:var(--muted)}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
 textarea{min-height:56px;resize:vertical}
 label{font-size:13px;color:var(--muted);display:grid;gap:2px}
 .btn{font:inherit;font-size:14px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;cursor:pointer;display:inline-block}
@@ -30,11 +36,12 @@ label{font-size:13px;color:var(--muted);display:grid;gap:2px}
 .btn:disabled{opacity:.55;cursor:default}.btn.del{color:var(--warn)}.btn.arm{background:var(--warn);color:#fff;border-color:var(--warn)}
 .item{display:flex;gap:12px;align-items:flex-start}.item .t{font-weight:700;min-width:48px;color:var(--ai)}.item .b{flex:1;min-width:0}
 .name,.memo{overflow-wrap:anywhere}.name{font-weight:600}.memo{white-space:pre-wrap;color:var(--muted);font-size:14px}
-.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.acts .btn{font-size:14px;padding:0 12px;min-height:40px;display:inline-flex;align-items:center}.card.past{opacity:.6}.acts .end{margin-left:auto}.acts .muted{align-self:center;font-size:13px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.acts .btn{font-size:14px;padding:0 10px;min-height:40px;display:inline-flex;align-items:center}.card.past{opacity:.6}.acts .end{margin-left:auto}.acts .muted{align-self:center;font-size:13px}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
 </style></head><body><main>
-<header><h1>서울 데이트</h1><a href="./" class="btn">처음으로</a></header>
+<header><h1>국내 데이트</h1><a href="./" class="btn">처음으로</a></header>
 <div id="msg"></div>
+<div id="regions" class="chips" role="group" aria-label="지역"></div>
 <nav><button type="button" data-tab="course">코스</button><button type="button" data-tab="places">찜 목록</button></nav>
 <section id="course" hidden>
   <details class="card" id="dc"><summary>+ 코스 추가</summary><form id="fc" autocomplete="off">
@@ -47,7 +54,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 </section>
 <section id="places" hidden>
   <details class="card" id="dp"><summary>+ 찜 추가</summary><form id="fp" autocomplete="off">
-    <label>가고 싶은 곳<input name="name" required maxlength="80" placeholder="이름, 또는 지도 앱 ‘공유 → 복사’ 붙여 넣기"></label>
+    <label>분류<select name="cat"><option>맛집</option><option>가볼 곳</option><option>할 것</option><option>크리스마스 시즌</option></select></label>
+    <label>가고 싶은 곳 / 할 것<input name="name" required maxlength="80" placeholder="이름, 또는 지도 앱 ‘공유 → 복사’ 붙여 넣기"></label>
     <label>메모 (메뉴·가격·영업시간)<textarea name="memo" maxlength="500"></textarea></label>
     <label>지도 링크 (선택)<input name="link" type="url" placeholder="https://naver.me/…"></label>
     <div class="acts"><button class="btn pri">찜하기</button><button type="button" class="btn" data-cancel hidden>취소</button></div>
@@ -69,6 +77,9 @@ const msg = (t, warn = true) => { $("#msg").innerHTML = t ? `<div class="${warn 
 let data = {course: [], places: []};
 try { data = JSON.parse(LS.get("seoulCache")) || data; } catch (e) {}
 let tab = LS.get("seoulTab") === "places" ? "places" : "course", editing = {course: null, places: null}, armed = null;
+const REGIONS = ["서울", "부산", "대전", "경주", "전주", "제주"], CATS = ["맛집", "가볼 곳", "할 것", "크리스마스 시즌"];
+const regionOf = x => REGIONS.includes(x.region) ? x.region : "서울";  // rows saved before regions existed were all Seoul
+let region = REGIONS.includes(LS.get("seoulRegion")) ? LS.get("seoulRegion") : "서울";
 
 const sb = key && window.supabase && window.__SUPABASE__ ? supabase.createClient(__SUPABASE__.url, __SUPABASE__.anonKey, {global: {headers: {"x-trip": key}}, auth: {persistSession: false}}) : null;
 async function load() {
@@ -103,7 +114,9 @@ function render() {
   // upcoming days first, then undecided, then days already gone (faded) so the next date is always on top
   const t = new Date(), today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
   const rank = c => !c.date ? 1 : c.date < today ? 2 : 0;
-  const C = [...data.course].sort((a, b) => rank(a) - rank(b) || ((a.date || "") + (a.time || "99")).localeCompare((b.date || "") + (b.time || "99")) || a.createdAt - b.createdAt);
+  $("#regions").innerHTML = REGIONS.map(r => { const n = data.places.filter(p => regionOf(p) === r && !p.done).length;
+    return `<button type="button" data-region="${r}" aria-pressed="${r === region}">${r}${n ? `<small>${n}</small>` : ""}</button>`; }).join("");
+  const C = [...data.course].filter(c => regionOf(c) === region).sort((a, b) => rank(a) - rank(b) || ((a.date || "") + (a.time || "99")).localeCompare((b.date || "") + (b.time || "99")) || a.createdAt - b.createdAt);
   let html = "", last = null;
   C.forEach(c => {
     if (c.date !== last || html === "") { html += `<h2 class="day"><span>${dayLabel(c.date)}${rank(c) === 2 ? " · 지난 날" : ""}</span><button type="button" class="btn" data-share="${c.date || ""}">공유</button></h2>`; last = c.date; }
@@ -111,10 +124,17 @@ function render() {
       <div class="acts"><a class="btn" href="${naver(c.title)}" target="_blank" rel="noopener">네이버지도</a><a class="btn" href="${kakao(c.title)}" target="_blank" rel="noopener">카카오맵</a><span class="end"></span><button type="button" class="btn" data-edit="course/${c.id}">고치기</button>${delBtn("course", c.id)}</div></div>`;
   });
   $("#lc").innerHTML = html || `<p class="muted">아직 코스가 없습니다. ‘+ 코스 추가’를 누르거나 찜 목록에서 ‘코스에 넣기’를 누르세요.</p>`;
-  const P = [...data.places].sort((a, b) => b.createdAt - a.createdAt);
-  $("#lp").innerHTML = P.map(p => `<div class="card"><div class="name">${esc(p.name)}</div>${p.memo ? `<div class="memo">${esc(p.memo)}</div>` : ""}
-    <div class="acts"><a class="btn" href="${safeUrl(p.link) ? esc(p.link) : naver(p.name)}" target="_blank" rel="noopener">${safeUrl(p.link) ? "지도 링크" : "네이버지도"}</a>${data.course.some(c => c.title === p.name) ? `<span class="muted">코스에 있음</span>` : `<button type="button" class="btn" data-tocourse="${p.id}">코스에 넣기</button>`}<span class="end"></span><button type="button" class="btn" data-edit="places/${p.id}">고치기</button>${delBtn("places", p.id)}</div></div>`).join("")
-    || `<p class="muted">아직 찜한 곳이 없습니다.</p>`;
+  // this region's wish list, grouped by kind in the order of 이룸's list; ticked ones stay (struck through) at the end of their group
+  const ord = c => { const i = CATS.indexOf(c || "맛집"); return i < 0 ? CATS.length : i; };
+  const P = [...data.places].filter(p => regionOf(p) === region).sort((a, b) => ord(a.cat) - ord(b.cat) || !!a.done - !!b.done || a.createdAt - b.createdAt);
+  let lastCat = null;
+  $("#lp").innerHTML = P.map(p => (p.cat || "맛집") === lastCat ? card(p) : `<h3>${esc(lastCat = p.cat || "맛집")}</h3>` + card(p)).join("")
+    || `<p class="muted">${region}에 찜한 곳이 없습니다.</p>`;
+}
+function card(p) {
+  const q = p.name.includes(regionOf(p)) ? p.name : regionOf(p) + " " + p.name;  // "부산 해운대" finds the right one on the map
+  return `<div class="card${p.done ? " done" : ""}"><label class="chk"><input type="checkbox" data-done="${p.id}"${p.done ? " checked" : ""}><span class="name">${esc(p.name)}</span></label>${p.memo ? `<div class="memo">${esc(p.memo)}</div>` : ""}
+    <div class="acts"><a class="btn" href="${safeUrl(p.link) ? esc(p.link) : naver(q)}" target="_blank" rel="noopener">${safeUrl(p.link) ? "지도 링크" : "네이버지도"}</a>${data.course.some(c => c.title === p.name) ? `<span class="muted">코스에 있음</span>` : `<button type="button" class="btn" data-tocourse="${p.id}">코스에 넣기</button>`}<span class="end"></span><button type="button" class="btn" data-edit="places/${p.id}">고치기</button>${delBtn("places", p.id)}</div></div>`;
 }
 // item = edit that row; prefill = new row with some fields filled (from the wish list)
 function fill(col, item, prefill) {
@@ -122,6 +142,7 @@ function fill(col, item, prefill) {
   editing[col] = item ? item.id : null;
   [...f.elements].forEach(el => { if (el.name) el.value = v ? v[el.name] || "" : ""; });
   if (col === "course" && !item) f.date.value = LS.get("seoulLastDate") || "";  // several stops on one day: keep the day
+  if (col === "places" && !item) f.cat.value = CATS.includes(LS.get("seoulLastCat")) ? LS.get("seoulLastCat") : "맛집";
   f.querySelector("button.pri").textContent = item ? "고친 내용 저장" : col === "course" ? "코스에 넣기" : "찜하기";
   f.querySelector("[data-cancel]").hidden = !v;
   f.closest("details").open = !!v;
@@ -141,14 +162,15 @@ $("#fp").name.addEventListener("paste", e => { const r = fromShare(e.clipboardDa
 $("#fp").name.addEventListener("input", e => { const r = /https:\/\//.test(e.target.value) && fromShare(e.target.value); if (r) putShare(r); });
 let busy = false;
 async function submit(col, e) {
-  e.preventDefault(); if (!sb) return msg("서울 링크로 한 번 열어야 저장할 수 있습니다.");
+  e.preventDefault(); if (!sb) return msg("도쿄 앱 링크로 한 번 열어야 저장할 수 있습니다.");
   if (busy) return;
   const f = e.target, d = Object.fromEntries([...f.elements].filter(el => el.name).map(el => [el.name, el.value.trim()]));
   if (col === "places" && d.link && !safeUrl(d.link)) return msg("지도 링크는 https:// 로 시작해야 합니다.");
   const id = editing[col] || rid(), old = data[col].find(x => x.id === id), btn = f.querySelector("button.pri"), label = btn.textContent;
   busy = true; btn.disabled = true; btn.textContent = "저장 중…";
-  if (col === "course") LS.set("seoulLastDate", d.date);
-  try { if (await save(col, id, {...(old || {createdAt: Date.now()}), ...d, id: undefined})) fill(col, null); else btn.textContent = label; }
+  if (col === "course") LS.set("seoulLastDate", d.date); else LS.set("seoulLastCat", d.cat);
+  // a new row belongs to the region on screen; an edited row keeps its own
+  try { if (await save(col, id, {...(old || {createdAt: Date.now(), region}), ...d, id: undefined})) fill(col, null); else btn.textContent = label; }
   finally { busy = false; btn.disabled = false; }
 }
 $("#fc").addEventListener("submit", e => submit("course", e));
@@ -156,8 +178,9 @@ $("#fp").addEventListener("submit", e => submit("places", e));
 document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.tab) { tab = b.dataset.tab; LS.set("seoulTab", tab); render(); }
+  else if (b.dataset.region) { region = b.dataset.region; LS.set("seoulRegion", region); armed = null; fill("course", null); fill("places", null); render(); }
   else if (b.dataset.share !== undefined) {  // one day's course as plain text: phone share sheet (KakaoTalk), else clipboard
-    const day = b.dataset.share, list = data.course.filter(c => (c.date || "") === day).sort((x, y) => (x.time || "99").localeCompare(y.time || "99"));
+    const day = b.dataset.share, list = data.course.filter(c => (c.date || "") === day && regionOf(c) === region).sort((x, y) => (x.time || "99").localeCompare(y.time || "99"));
     const text = `${dayLabel(day)} 데이트 코스\n` + list.map(c => `${c.time || "-"} ${c.title}${c.memo ? " (" + c.memo.replace(/\s+/g, " ") + ")" : ""}`).join("\n");
     if (navigator.share) { try { await navigator.share({text}); return; } catch (e) { if (e.name === "AbortError") return; } }  // other failures: copy instead
     try { await navigator.clipboard.writeText(text); msg("코스를 복사했습니다. 카톡에 붙여 넣으세요.", false); setTimeout(() => msg(""), 3000); } catch (e) { msg("복사하지 못했습니다."); }
@@ -168,8 +191,14 @@ document.addEventListener("click", async e => {
   else if (b.dataset.tocourse) { const p = data.places.find(x => x.id === b.dataset.tocourse);
     if (!p) return; tab = "course"; LS.set("seoulTab", tab); render(); fill("course", null, {title: p.name, memo: p.memo || ""}); }
 });
+// tick = been there; saved at once, put back if the save fails
+document.addEventListener("change", async e => {
+  const id = e.target.dataset && e.target.dataset.done, p = id && data.places.find(x => x.id === id); if (!p || !sb) return;
+  e.target.disabled = true; const {id: _, ...rest} = p;
+  if (!await save("places", id, {...rest, done: e.target.checked})) { e.target.checked = !e.target.checked; e.target.disabled = false; }
+});
 if (!key) document.querySelectorAll("details").forEach(d => d.hidden = true);
-if (!key) msg("이 폰에 여행 열쇠가 없습니다. 카톡으로 받은 도쿄 앱 링크(끝에 #k=…가 붙은 것)로 한 번 열면 서울도 같이 열립니다.");
+if (!key) msg("이 폰에 여행 열쇠가 없습니다. 카톡으로 받은 도쿄 앱 링크(끝에 #k=…가 붙은 것)로 한 번 열면 국내도 같이 열립니다.");
 render(); load();
 // ponytail: 30 s poll instead of realtime; fine for two people editing now and then
 setInterval(() => { if (!document.hidden) load(); }, 30000);
