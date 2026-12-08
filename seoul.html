@@ -19,7 +19,7 @@ nav button{flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;b
 nav button[aria-pressed=true]{background:var(--ai);color:var(--on-ai);border-color:var(--ai)}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
 .banner{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:12px 14px;margin-bottom:12px}
-h2{font-size:17px;margin:20px 0 8px}
+h2{font-size:17px;margin:20px 0 8px}h2.day{display:flex;align-items:center;justify-content:space-between;gap:8px}h2.day .btn{font-size:14px;font-weight:600;min-height:36px}
 details.card{padding:0}details.card>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:600;color:var(--ai)}details.card>summary::-webkit-details-marker{display:none}details.card>form{padding:0 14px 14px}
 form{display:grid;gap:8px}form .row{display:flex;gap:8px}form .row>*{flex:1;min-width:0}
 input,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
@@ -30,7 +30,7 @@ label{font-size:13px;color:var(--muted);display:grid;gap:2px}
 .btn:disabled{opacity:.55;cursor:default}.btn.del{color:var(--warn)}.btn.arm{background:var(--warn);color:#fff;border-color:var(--warn)}
 .item{display:flex;gap:12px;align-items:flex-start}.item .t{font-weight:700;min-width:48px;color:var(--ai)}.item .b{flex:1;min-width:0}
 .name,.memo{overflow-wrap:anywhere}.name{font-weight:600}.memo{white-space:pre-wrap;color:var(--muted);font-size:14px}
-.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.acts .btn{font-size:13px;padding:5px 10px}.acts .end{margin-left:auto}.acts .muted{align-self:center;font-size:13px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.acts .btn{font-size:14px;padding:0 12px;min-height:40px;display:inline-flex;align-items:center}.card.past{opacity:.6}.acts .end{margin-left:auto}.acts .muted{align-self:center;font-size:13px}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
 </style></head><body><main>
 <header><h1>서울 데이트</h1><a href="./" class="btn">처음으로</a></header>
@@ -87,6 +87,7 @@ async function save(col, id, d) {
 async function del(col, id) {
   const {error} = await sb.from("docs").delete().eq("col", col).eq("id", id);
   if (error) return msg("지우지 못했습니다: " + esc(error.message));
+  if (editing[col] === id) fill(col, null);  // a later save must not bring the deleted row back
   load();
 }
 const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -99,11 +100,14 @@ const delBtn = (col, id) => `<button type="button" class="btn del${armed === col
 function render() {
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === tab));
   $("#course").hidden = tab !== "course"; $("#places").hidden = tab !== "places";
-  const C = [...data.course].sort((a, b) => ((a.date || "9") + (a.time || "99")).localeCompare((b.date || "9") + (b.time || "99")) || a.createdAt - b.createdAt);
+  // upcoming days first, then undecided, then days already gone (faded) so the next date is always on top
+  const t = new Date(), today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  const rank = c => !c.date ? 1 : c.date < today ? 2 : 0;
+  const C = [...data.course].sort((a, b) => rank(a) - rank(b) || ((a.date || "") + (a.time || "99")).localeCompare((b.date || "") + (b.time || "99")) || a.createdAt - b.createdAt);
   let html = "", last = null;
   C.forEach(c => {
-    if (c.date !== last || html === "") { html += `<h2>${dayLabel(c.date)}</h2>`; last = c.date; }
-    html += `<div class="card"><div class="item"><div class="t">${esc(c.time) || "–"}</div><div class="b"><div class="name">${esc(c.title)}</div>${c.memo ? `<div class="memo">${esc(c.memo)}</div>` : ""}</div></div>
+    if (c.date !== last || html === "") { html += `<h2 class="day"><span>${dayLabel(c.date)}${rank(c) === 2 ? " · 지난 날" : ""}</span><button type="button" class="btn" data-share="${c.date || ""}">공유</button></h2>`; last = c.date; }
+    html += `<div class="card${rank(c) === 2 ? " past" : ""}"><div class="item"><div class="t">${esc(c.time) || "–"}</div><div class="b"><div class="name">${esc(c.title)}</div>${c.memo ? `<div class="memo">${esc(c.memo)}</div>` : ""}</div></div>
       <div class="acts"><a class="btn" href="${naver(c.title)}" target="_blank" rel="noopener">네이버지도</a><a class="btn" href="${kakao(c.title)}" target="_blank" rel="noopener">카카오맵</a><span class="end"></span><button type="button" class="btn" data-edit="course/${c.id}">고치기</button>${delBtn("course", c.id)}</div></div>`;
   });
   $("#lc").innerHTML = html || `<p class="muted">아직 코스가 없습니다. ‘+ 코스 추가’를 누르거나 찜 목록에서 ‘코스에 넣기’를 누르세요.</p>`;
@@ -152,6 +156,12 @@ $("#fp").addEventListener("submit", e => submit("places", e));
 document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.tab) { tab = b.dataset.tab; LS.set("seoulTab", tab); render(); }
+  else if (b.dataset.share !== undefined) {  // one day's course as plain text: phone share sheet (KakaoTalk), else clipboard
+    const day = b.dataset.share, list = data.course.filter(c => (c.date || "") === day).sort((x, y) => (x.time || "99").localeCompare(y.time || "99"));
+    const text = `${dayLabel(day)} 데이트 코스\n` + list.map(c => `${c.time || "-"} ${c.title}${c.memo ? " (" + c.memo.replace(/\s+/g, " ") + ")" : ""}`).join("\n");
+    if (navigator.share) { try { await navigator.share({text}); return; } catch (e) { if (e.name === "AbortError") return; } }  // other failures: copy instead
+    try { await navigator.clipboard.writeText(text); msg("코스를 복사했습니다. 카톡에 붙여 넣으세요.", false); setTimeout(() => msg(""), 3000); } catch (e) { msg("복사하지 못했습니다."); }
+  }
   else if (b.hasAttribute("data-cancel")) fill(b.closest("form").id === "fc" ? "course" : "places", null);
   else if (b.dataset.edit) { const [c, id] = b.dataset.edit.split("/"); fill(c, data[c].find(x => x.id === id)); }
   else if (b.dataset.del) { if (armed === b.dataset.del) { armed = null; const [c, id] = b.dataset.del.split("/"); del(c, id); } else { const a = armed = b.dataset.del; render(); setTimeout(() => { if (armed === a) { armed = null; render(); } }, 4000); } }
