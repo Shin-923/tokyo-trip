@@ -27,10 +27,10 @@ textarea{min-height:56px;resize:vertical}
 label{font-size:13px;color:var(--muted);display:grid;gap:2px}
 .btn{font:inherit;font-size:14px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;cursor:pointer;display:inline-block}
 .btn.pri{background:var(--ai);color:var(--on-ai);border-color:var(--ai);font-weight:600}
-.btn.del{color:var(--warn)}.btn.arm{background:var(--warn);color:#fff;border-color:var(--warn)}
+.btn:disabled{opacity:.55;cursor:default}.btn.del{color:var(--warn)}.btn.arm{background:var(--warn);color:#fff;border-color:var(--warn)}
 .item{display:flex;gap:12px;align-items:flex-start}.item .t{font-weight:700;min-width:48px;color:var(--ai)}.item .b{flex:1;min-width:0}
-.name{font-weight:600}.memo{white-space:pre-wrap;color:var(--muted);font-size:14px}
-.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.acts .btn{font-size:13px;padding:5px 10px}.acts .end{margin-left:auto}
+.name,.memo{overflow-wrap:anywhere}.name{font-weight:600}.memo{white-space:pre-wrap;color:var(--muted);font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.acts .btn{font-size:13px;padding:5px 10px}.acts .end{margin-left:auto}.acts .muted{align-self:center;font-size:13px}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
 </style></head><body><main>
 <header><h1>서울 데이트</h1><a href="./" class="btn">처음으로</a></header>
@@ -41,16 +41,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
     <div class="row"><label>날짜 (비우면 미정)<input type="date" name="date"></label><label>시간<input type="time" name="time"></label></div>
     <label>어디서 뭐 하기<input name="title" required maxlength="80"></label>
     <label>메모<textarea name="memo" maxlength="500"></textarea></label>
-    <div class="acts"><button class="btn pri">코스에 넣기</button><button type="button" class="btn" data-cancel hidden>고치기 취소</button></div>
+    <div class="acts"><button class="btn pri">코스에 넣기</button><button type="button" class="btn" data-cancel hidden>취소</button></div>
   </form></details>
   <div id="lc"></div>
 </section>
 <section id="places" hidden>
   <details class="card" id="dp"><summary>+ 찜 추가</summary><form id="fp" autocomplete="off">
-    <label>가고 싶은 곳<input name="name" required maxlength="80"></label>
+    <label>가고 싶은 곳<input name="name" required maxlength="80" placeholder="이름, 또는 지도 앱 ‘공유 → 복사’ 붙여 넣기"></label>
     <label>메모 (메뉴·가격·영업시간)<textarea name="memo" maxlength="500"></textarea></label>
-    <label>지도 링크 (선택, 네이버·카카오 공유 링크)<input name="link" type="url" placeholder="https://naver.me/…"></label>
-    <div class="acts"><button class="btn pri">찜하기</button><button type="button" class="btn" data-cancel hidden>고치기 취소</button></div>
+    <label>지도 링크 (선택)<input name="link" type="url" placeholder="https://naver.me/…"></label>
+    <div class="acts"><button class="btn pri">찜하기</button><button type="button" class="btn" data-cancel hidden>취소</button></div>
   </form></details>
   <div id="lp"></div>
 </section>
@@ -109,24 +109,43 @@ function render() {
   $("#lc").innerHTML = html || `<p class="muted">아직 코스가 없습니다. ‘+ 코스 추가’를 누르거나 찜 목록에서 ‘코스에 넣기’를 누르세요.</p>`;
   const P = [...data.places].sort((a, b) => b.createdAt - a.createdAt);
   $("#lp").innerHTML = P.map(p => `<div class="card"><div class="name">${esc(p.name)}</div>${p.memo ? `<div class="memo">${esc(p.memo)}</div>` : ""}
-    <div class="acts"><a class="btn" href="${safeUrl(p.link) ? esc(p.link) : naver(p.name)}" target="_blank" rel="noopener">${safeUrl(p.link) ? "지도 링크" : "네이버지도"}</a><button type="button" class="btn" data-tocourse="${p.id}">코스에 넣기</button><span class="end"></span><button type="button" class="btn" data-edit="places/${p.id}">고치기</button>${delBtn("places", p.id)}</div></div>`).join("")
+    <div class="acts"><a class="btn" href="${safeUrl(p.link) ? esc(p.link) : naver(p.name)}" target="_blank" rel="noopener">${safeUrl(p.link) ? "지도 링크" : "네이버지도"}</a>${data.course.some(c => c.title === p.name) ? `<span class="muted">코스에 있음</span>` : `<button type="button" class="btn" data-tocourse="${p.id}">코스에 넣기</button>`}<span class="end"></span><button type="button" class="btn" data-edit="places/${p.id}">고치기</button>${delBtn("places", p.id)}</div></div>`).join("")
     || `<p class="muted">아직 찜한 곳이 없습니다.</p>`;
 }
-function fill(col, item) {
-  const f = col === "course" ? $("#fc") : $("#fp");
+// item = edit that row; prefill = new row with some fields filled (from the wish list)
+function fill(col, item, prefill) {
+  const f = col === "course" ? $("#fc") : $("#fp"), v = item || prefill;
   editing[col] = item ? item.id : null;
-  [...f.elements].forEach(el => { if (el.name) el.value = item ? item[el.name] || "" : ""; });
+  [...f.elements].forEach(el => { if (el.name) el.value = v ? v[el.name] || "" : ""; });
+  if (col === "course" && !item) f.date.value = LS.get("seoulLastDate") || "";  // several stops on one day: keep the day
   f.querySelector("button.pri").textContent = item ? "고친 내용 저장" : col === "course" ? "코스에 넣기" : "찜하기";
-  f.querySelector("[data-cancel]").hidden = !item;
-  f.closest("details").open = !!item;
-  if (item) f.closest("details").scrollIntoView({behavior: "smooth"});
+  f.querySelector("[data-cancel]").hidden = !v;
+  f.closest("details").open = !!v;
+  if (v) { f.closest("details").scrollIntoView({behavior: "smooth"}); if (prefill) f.time.focus({preventScroll: true}); }
 }
+// Naver/Kakao "share > copy" text: "[네이버 지도] / 이름 / 주소 / https://naver.me/…" on separate lines, or "[카카오맵] 이름 / 주소 https://kko.to/…"
+function fromShare(t) {
+  const u = (t || "").match(/https:\/\/\S+/); if (!u) return null;
+  let lines = t.replace(u[0], "").split(/\r?\n/).map(x => x.replace(/^\s*\[[^\]]*\]\s*/, "").trim()).filter(Boolean);
+  // line breaks lost: split name from address where a Korean region name starts
+  if (lines.length === 1) { const m = lines[0].match(/^(.+?)\s+((?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|충청|전북|전남|전라|경북|경남|경상|제주)\S*\s.*)$/); if (m) lines = [m[1], m[2]]; }
+  return {name: (lines[0] || "").slice(0, 80), memo: lines.slice(1).join("\n"), link: u[0]};
+}
+const putShare = r => { const f = $("#fp"); f.name.value = r.name; f.link.value = r.link; if (r.memo && !f.memo.value) f.memo.value = r.memo; };
+$("#fp").name.addEventListener("paste", e => { const r = fromShare(e.clipboardData && e.clipboardData.getData("text")); if (r) { e.preventDefault(); putShare(r); } });
+// keyboard clipboard chips (Galaxy) insert without a paste event, and inputs flatten line breaks
+$("#fp").name.addEventListener("input", e => { const r = /https:\/\//.test(e.target.value) && fromShare(e.target.value); if (r) putShare(r); });
+let busy = false;
 async function submit(col, e) {
-  e.preventDefault(); if (!sb) return;
+  e.preventDefault(); if (!sb) return msg("서울 링크로 한 번 열어야 저장할 수 있습니다.");
+  if (busy) return;
   const f = e.target, d = Object.fromEntries([...f.elements].filter(el => el.name).map(el => [el.name, el.value.trim()]));
   if (col === "places" && d.link && !safeUrl(d.link)) return msg("지도 링크는 https:// 로 시작해야 합니다.");
-  const id = editing[col] || rid(), old = data[col].find(x => x.id === id);
-  if (await save(col, id, {...(old || {createdAt: Date.now()}), ...d, id: undefined})) fill(col, null);
+  const id = editing[col] || rid(), old = data[col].find(x => x.id === id), btn = f.querySelector("button.pri"), label = btn.textContent;
+  busy = true; btn.disabled = true; btn.textContent = "저장 중…";
+  if (col === "course") LS.set("seoulLastDate", d.date);
+  try { if (await save(col, id, {...(old || {createdAt: Date.now()}), ...d, id: undefined})) fill(col, null); else btn.textContent = label; }
+  finally { busy = false; btn.disabled = false; }
 }
 $("#fc").addEventListener("submit", e => submit("course", e));
 $("#fp").addEventListener("submit", e => submit("places", e));
@@ -135,10 +154,11 @@ document.addEventListener("click", async e => {
   if (b.dataset.tab) { tab = b.dataset.tab; LS.set("seoulTab", tab); render(); }
   else if (b.hasAttribute("data-cancel")) fill(b.closest("form").id === "fc" ? "course" : "places", null);
   else if (b.dataset.edit) { const [c, id] = b.dataset.edit.split("/"); fill(c, data[c].find(x => x.id === id)); }
-  else if (b.dataset.del) { if (armed === b.dataset.del) { armed = null; const [c, id] = b.dataset.del.split("/"); del(c, id); } else { armed = b.dataset.del; render(); } }
+  else if (b.dataset.del) { if (armed === b.dataset.del) { armed = null; const [c, id] = b.dataset.del.split("/"); del(c, id); } else { const a = armed = b.dataset.del; render(); setTimeout(() => { if (armed === a) { armed = null; render(); } }, 4000); } }
   else if (b.dataset.tocourse) { const p = data.places.find(x => x.id === b.dataset.tocourse);
-    if (p && await save("course", rid(), {date: "", time: "", title: p.name, memo: p.memo || "", createdAt: Date.now()})) { tab = "course"; LS.set("seoulTab", tab); render(); } }
+    if (!p) return; tab = "course"; LS.set("seoulTab", tab); render(); fill("course", null, {title: p.name, memo: p.memo || ""}); }
 });
+if (!key) document.querySelectorAll("details").forEach(d => d.hidden = true);
 if (!key) msg("서울 열쇠가 없는 주소로 열렸습니다. 재하가 보낸 서울 링크(끝에 #s=…가 붙은 것)로 한 번 열어 주세요. 그다음부터는 이 폰에서 그냥 열립니다.");
 render(); load();
 // ponytail: 30 s poll instead of realtime; fine for two people editing now and then
