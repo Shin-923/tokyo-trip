@@ -105,6 +105,7 @@ async function del(col, id) {
   load();
 }
 const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const mapQ = (name, r) => name.includes(r) ? name : r + " " + name;  // "부산 해운대" finds the right one on the map
 const naver = q => "https://map.naver.com/p/search/" + encodeURIComponent(q);
 const kakao = q => "https://map.kakao.com/?q=" + encodeURIComponent(q);
 const safeUrl = u => /^https:\/\//i.test(u || "") ? u : "";
@@ -128,7 +129,7 @@ function render() {
   C.forEach(c => {
     if (c.date !== last || html === "") { html += `<h2 class="day"><span>${dayLabel(c.date)}${rank(c) === 2 ? " · 지난 날" : ""}</span><button type="button" class="btn" data-share="${c.date || ""}">공유</button></h2>`; last = c.date; }
     html += `<div class="card${rank(c) === 2 ? " past" : ""}"><div class="item"><div class="t">${esc(c.time) || "–"}</div><div class="b"><div class="name">${esc(c.title)}</div>${c.memo ? `<div class="memo">${esc(c.memo)}</div>` : ""}</div></div>
-      <div class="acts"><a class="btn" href="${naver(c.title)}" target="_blank" rel="noopener">네이버지도</a><a class="btn" href="${kakao(c.title)}" target="_blank" rel="noopener">카카오맵</a><span class="end"></span><button type="button" class="btn" data-edit="course/${c.id}">고치기</button>${delBtn("course", c.id)}</div></div>`;
+      <div class="acts"><a class="btn" href="${naver(mapQ(c.title, regionOf(c)))}" target="_blank" rel="noopener">네이버지도</a><a class="btn" href="${kakao(mapQ(c.title, regionOf(c)))}" target="_blank" rel="noopener">카카오맵</a><span class="end"></span><button type="button" class="btn" data-edit="course/${c.id}">고치기</button>${delBtn("course", c.id)}</div></div>`;
   });
   $("#lc").innerHTML = html || `<p class="muted">아직 코스가 없습니다. ‘+ 코스 추가’를 누르거나 찜 목록에서 ‘코스에 넣기’를 누르세요.</p>`;
   // this region's wish list, grouped by kind in the order of 이룸's list; ticked ones stay (struck through) at the end of their group
@@ -136,12 +137,13 @@ function render() {
   const P = [...data.places].filter(p => regionOf(p) === region).sort((a, b) => ord(a.cat) - ord(b.cat) || !!a.done - !!b.done || a.createdAt - b.createdAt);
   let lastCat = null;
   $("#lp").innerHTML = P.map(p => (p.cat || "맛집") === lastCat ? card(p) : `<h3>${esc(lastCat = p.cat || "맛집")}</h3>` + card(p)).join("")
-    || `<p class="muted">${region}에 찜한 곳이 없습니다.</p>`;
+    || `<p class="muted">${esc(region)}에 찜한 곳이 없습니다.</p>`
+    + (!BASE_REGIONS.includes(region) && !data.course.some(c => regionOf(c) === region) ? `<button type="button" class="btn" data-dropregion>‘${esc(region)}’ 지역 빼기</button>` : "");
 }
 function card(p) {
-  const q = p.name.includes(regionOf(p)) ? p.name : regionOf(p) + " " + p.name;  // "부산 해운대" finds the right one on the map
+  const q = mapQ(p.name, regionOf(p));
   return `<div class="card${p.done ? " done" : ""}"><label class="chk"><input type="checkbox" data-done="${p.id}"${p.done ? " checked" : ""}><span class="name">${esc(p.name)}</span></label>${p.memo ? `<div class="memo">${esc(p.memo)}</div>` : ""}
-    <div class="acts"><a class="btn" href="${safeUrl(p.link) ? esc(p.link) : naver(q)}" target="_blank" rel="noopener">${safeUrl(p.link) ? "지도 링크" : "네이버지도"}</a>${data.course.some(c => c.title === p.name) ? `<span class="muted">코스에 있음</span>` : `<button type="button" class="btn" data-tocourse="${p.id}">코스에 넣기</button>`}<span class="end"></span><button type="button" class="btn" data-edit="places/${p.id}">고치기</button>${delBtn("places", p.id)}</div></div>`;
+    <div class="acts"><a class="btn" href="${safeUrl(p.link) ? esc(p.link) : naver(q)}" target="_blank" rel="noopener">${safeUrl(p.link) ? "지도 링크" : "네이버지도"}</a>${data.course.some(c => c.title === p.name && regionOf(c) === regionOf(p)) ? `<span class="muted">코스에 있음</span>` : `<button type="button" class="btn" data-tocourse="${p.id}">코스에 넣기</button>`}<span class="end"></span><button type="button" class="btn" data-edit="places/${p.id}">고치기</button>${delBtn("places", p.id)}</div></div>`;
 }
 // item = edit that row; prefill = new row with some fields filled (from the wish list)
 function fill(col, item, prefill) {
@@ -198,6 +200,11 @@ document.addEventListener("click", async e => {
     $("#fr").r.focus();
   }
   else if (b.hasAttribute("data-cancelregion")) { addingRegion = false; render(); }
+  else if (b.hasAttribute("data-dropregion")) {  // typo or plan dropped: only offered when nothing is saved there
+    const list = ((data.meta && data.meta.list) || []).filter(r => r !== region);
+    if (!await save("meta", "regions", {list})) return;
+    region = "서울"; LS.set("seoulRegion", region); fill("course", null); fill("places", null); render();
+  }
   else if (b.dataset.share !== undefined) {  // one day's course as plain text: phone share sheet (KakaoTalk), else clipboard
     const day = b.dataset.share, list = data.course.filter(c => (c.date || "") === day && regionOf(c) === region).sort((x, y) => (x.time || "99").localeCompare(y.time || "99"));
     const text = `${dayLabel(day)} 데이트 코스\n` + list.map(c => `${c.time || "-"} ${c.title}${c.memo ? " (" + c.memo.replace(/\s+/g, " ") + ")" : ""}`).join("\n");
