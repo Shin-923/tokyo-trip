@@ -8,6 +8,7 @@ self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Prom
 self.addEventListener("fetch", e => {
   const r = e.request; if (r.method !== "GET") return;
   const u = new URL(r.url); if (u.hostname.endsWith("supabase.co") || u.protocol !== "https:") return;
+  if (/(^|\.)(kakao\.com|daumcdn\.net)$/.test(u.hostname)) return;  // Kakao map SDK, search and tiles: never cache (tiles alone would fill the phone)
   // the page itself: always ask GitHub whether it changed (no-cache = revalidate), so a new version shows up right away
   const nav = r.mode === "navigate", k = nav ? page(r.url) : r;
   const go = nav ? fetch(r.url, {cache: "no-cache"}) : fetch(r);

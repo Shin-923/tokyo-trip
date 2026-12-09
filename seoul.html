@@ -37,17 +37,54 @@ label{font-size:13px;color:var(--muted);display:grid;gap:2px}
 .item{display:flex;gap:12px;align-items:flex-start}.item .t{font-weight:700;min-width:48px;color:var(--ai)}.item .b{flex:1;min-width:0}
 .name,.memo{overflow-wrap:anywhere}.name{font-weight:600}.memo{white-space:pre-wrap;color:var(--muted);font-size:14px}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.acts .btn{font-size:14px;padding:0 10px;min-height:40px;display:inline-flex;align-items:center}.card.past{opacity:.6}.acts .end{margin-left:auto}.acts .muted{align-self:center;font-size:13px}
+.tl{position:relative;padding-left:20px}.tl::before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.tl>.card{position:relative}.tl>.card::before{content:"";position:absolute;left:-19px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--paper);border:2px solid var(--ai)}
+.tl>.card.next{border-color:var(--ai);box-shadow:0 0 0 1px var(--ai)}.tl>.card.next::before{background:var(--ai)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:2px;background:var(--ai-soft);color:var(--ai)}.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.leg{margin:-4px 0 6px;font-size:13px;overflow-wrap:anywhere}.leg a{font-weight:600}
+.leg .warn{color:var(--warn);font-weight:600}.small{font-size:12px}
+.near{padding:10px 12px}.tl>.card.near::before{display:none}.near .chips{margin:0 0 6px}.nr{display:flex;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.nr .grow{flex:1;min-width:0;overflow-wrap:anywhere}.nr .btn{min-height:36px;flex:none}.banner .nr{border-color:transparent;padding:4px 0}
+.dmap{height:260px;border-radius:12px;overflow:hidden;margin:0 0 12px;background:var(--line)}
+.pin{width:26px;height:26px;border-radius:50%;background:#22397a;color:#fff;border:2px solid #fff;display:grid;place-items:center;font:700 13px/1 var(--f);box-shadow:0 1px 4px #0005}
+h2.day>span:last-child{display:flex;gap:6px;flex:none}
+.cost{color:var(--muted);font-size:14px}.mvs{display:flex;gap:4px;flex:none}.mv{width:40px;min-height:40px;padding:0}
+.pickrow{display:flex;gap:8px;margin:2px 0 8px}.pickrow select{flex:1;width:auto}.pickrow .btn{flex:none;min-height:40px}
+#pick .card{border:2px solid var(--ai)}#pick .lead{font-size:13px;color:var(--ai);font-weight:600;margin-bottom:4px}
+.top{display:flex;gap:10px;align-items:flex-start}.top>.chk{flex:1;min-width:0}
+.ph{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none;background:var(--line);border:0;padding:0;cursor:pointer}.ph img{width:100%;height:100%;border-radius:8px;object-fit:cover;display:block}
+dialog#pv{border:0;border-radius:14px;padding:12px;max-width:min(92vw,560px);background:var(--paper);color:var(--ink)}dialog#pv img{display:block;max-width:100%;max-height:70vh;border-radius:8px;margin:0 auto}dialog::backdrop{background:#000a}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
+.wx{font-size:13px;color:var(--muted);margin:-4px 0 8px}.wx.wet{color:var(--warn);font-weight:600}
+.chkl{background:var(--paper);border:1px solid var(--line);border-radius:12px;margin:2px 0 14px}.chkl>summary{list-style:none;cursor:pointer;padding:10px 14px;font-weight:600;color:var(--ai);font-size:14px}.chkl>summary::-webkit-details-marker{display:none}.ckb{padding:0 14px 12px}.ck{display:flex;align-items:center;gap:6px;padding:2px 0}.ck .chk{flex:1;min-width:0;font-size:15px}.ck.done span{text-decoration:line-through;color:var(--muted)}
+.ckx{border:0;background:none;color:var(--muted);font-size:20px;min-width:40px;min-height:40px;cursor:pointer;flex:none}.fk{display:flex!important;gap:6px;margin-top:6px}.fk input{flex:1;min-width:0}.fk .btn{flex:none}
+.coin{width:34px;height:34px;border:0;background:none;padding:0;position:relative;transform-style:preserve-3d;cursor:pointer;flex:none}
+.coin i{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd3de,#ff5c8a 62%,#d8396b);color:#fff;font-style:normal;font-size:17px;backface-visibility:hidden;box-shadow:inset 0 -3px 0 #0002}.coin i+i{transform:rotateY(180deg)}
+.fx{position:fixed;z-index:99;pointer-events:none;margin:-12px 0 0 -8px;font-size:20px;animation:fly .9s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.5);opacity:0}}
+/* cute motion: only when the phone hasn't asked for less motion */
+@media (prefers-reduced-motion:no-preference){
+.coin{animation:spin 5s ease-in-out infinite}@keyframes spin{0%,70%{transform:rotateY(0)}85%,100%{transform:rotateY(360deg)}}
+.coin:active{transform:scale(.85)}
+.pin{animation:drop .5s cubic-bezier(.3,1.7,.5,1) both}@keyframes drop{from{transform:translateY(-22px) scale(.5);opacity:0}}
+.tl>.card.next::before{animation:beat 1.8s ease-in-out infinite}@keyframes beat{50%{transform:scale(1.35)}}
+main.enter .card,main.enter h2{animation:rise .35s ease both}@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+#pick .card.flip{animation:flip .65s cubic-bezier(.2,.9,.3,1.25) both}@keyframes flip{from{transform:perspective(700px) rotateY(-110deg) scale(.85);opacity:0}}
+#pick .rolling{animation:hop .16s ease-in-out infinite alternate}@keyframes hop{to{transform:translateY(-3px) rotate(-.6deg)}}
+.btn:active,.chips button:active{transform:scale(.96)}
+}
 </style></head><body><main>
-<header><h1>국내 데이트</h1><a href="./" class="btn">처음으로</a></header>
-<div id="msg"></div>
+<header><button type="button" class="coin" data-coin aria-label="하트 뿅"><i>♥</i><i>♥</i></button><h1>국내 데이트</h1><a href="./" class="btn">처음으로</a></header>
+<div id="msg"></div><div id="ask"></div>
+<dialog id="pv"><img alt=""><div class="acts"><button type="button" class="btn del" data-phdel>사진 빼기</button><span class="end"></span><button type="button" class="btn pri" data-phclose>닫기</button></div></dialog>
 <div id="regions" class="chips" role="group" aria-label="지역"></div>
 <nav><button type="button" data-tab="course">코스</button><button type="button" data-tab="places">찜 목록</button></nav>
 <section id="course" hidden>
   <details class="card" id="dc"><summary>+ 코스 추가</summary><form id="fc" autocomplete="off">
     <div class="row"><label>날짜 (비우면 미정)<input type="date" name="date"></label><label>시간<input type="time" name="time"></label></div>
-    <label>어디서 뭐 하기<input name="title" required maxlength="80"></label>
+    <div class="row"><label>지역<select name="region"></select></label><label style="flex:2">어디서 뭐 하기<input name="title" required maxlength="80"></label></div>
+    <label>예상 비용 (원, 둘이 합쳐)<input name="cost" inputmode="numeric" maxlength="12" placeholder="예: 30000"></label>
     <label>메모<textarea name="memo" maxlength="500"></textarea></label>
+    <input type="hidden" name="link"><input type="hidden" name="placeId">
     <div class="acts"><button class="btn pri">코스에 넣기</button><button type="button" class="btn" data-cancel hidden>취소</button></div>
   </form></details>
   <div id="lc"></div>
@@ -57,10 +94,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
     <div class="row"><label>지역<select name="region"></select></label>
       <label>분류<select name="cat"><option>맛집</option><option>가볼 곳</option><option>할 것</option><option>크리스마스 시즌</option></select></label></div>
     <label>가고 싶은 곳 / 할 것<input name="name" required maxlength="80" placeholder="이름, 또는 지도 앱 ‘공유 → 복사’ 붙여 넣기"></label>
+    <label>예약<select name="rsv"><option value="">예약 필요 없음</option><option value="need">예약 필요</option><option value="done">예약 완료</option></select></label>
     <label>메모 (메뉴·가격·영업시간)<textarea name="memo" maxlength="500"></textarea></label>
     <label>지도 링크 (선택)<input name="link" type="url" placeholder="https://naver.me/…"></label>
+    <label>사진 (선택, 바꾸려면 새로 고르기)<input id="pfile" type="file" accept="image/*"></label>
     <div class="acts"><button class="btn pri">찜하기</button><button type="button" class="btn" data-cancel hidden>취소</button></div>
   </form></details>
+  <div class="pickrow"><select id="pc" aria-label="뽑을 분류"><option value="">전체</option><option>맛집</option><option>가볼 곳</option><option>할 것</option><option>크리스마스 시즌</option></select><button type="button" class="btn pri" data-pick>뭐 하지? 뽑기</button></div>
+  <div id="pick"></div>
+  <input id="q" type="search" placeholder="찜 검색 (모든 지역)" aria-label="찜 검색" style="margin:2px 0 6px">
   <div id="lp"></div>
 </section>
 </main>
@@ -71,7 +113,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const LS = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }};
-const COL = {course: "seoulCourse", places: "seoulPlaces", meta: "seoulMeta"};  // meta/regions = {list: regions added with "+ 지역"}
+const COL = {course: "seoulCourse", places: "seoulPlaces", meta: "seoulMeta", photos: "seoulPhotos", check: "seoulCheck"};  // check: one row per packing-list item {date, t, done}, so both phones can add at once  // meta/regions = {list: regions added with "+ 지역"}
+// photos: one shrunk JPEG per place (id = place id) in their own rows, fetched only when a card shows one,
+// so the 30 s poll never carries image data. The place row keeps `photo: <version>` to know there is one.
 const key = LS.get("tripKey");
 const msg = (t, warn = true) => { $("#msg").innerHTML = t ? `<div class="${warn ? "banner" : "muted"}">${t}</div>` : ""; };
 
@@ -80,18 +124,21 @@ try { data = JSON.parse(LS.get("seoulCache")) || data; } catch (e) {}
 let tab = LS.get("seoulTab") === "places" ? "places" : "course", editing = {course: null, places: null}, armed = null;
 const BASE_REGIONS = ["서울", "부산", "대전", "경주", "전주", "제주"], CATS = ["맛집", "가볼 곳", "할 것", "크리스마스 시즌"];
 const regionOf = x => x.region || "서울";  // rows saved before regions existed were all Seoul
-let region = LS.get("seoulRegion") || "서울", addingRegion = false;
+let region = LS.get("seoulRegion") || "서울", addingRegion = false, jumped = false;
 // fixed six + ones added with "+ 지역" + any region a row already uses (so nothing ever becomes unreachable)
 const regions = () => [...new Set([...BASE_REGIONS, ...((data.meta && data.meta.list) || []), ...data.places.map(regionOf), ...data.course.map(regionOf), region])];
 
 const sb = key && window.supabase && window.__SUPABASE__ ? supabase.createClient(__SUPABASE__.url, __SUPABASE__.anonKey, {global: {headers: {"x-trip": key}}, auth: {persistSession: false}}) : null;
 async function load() {
   if (!sb) return;
-  const {data: rows, error} = await sb.from("docs").select("col,id,data").in("col", [COL.course, COL.places, COL.meta]);
+  const {data: rows, error} = await sb.from("docs").select("col,id,data").in("col", [COL.course, COL.places, COL.meta, COL.check]);
   if (error) return msg(navigator.onLine ? "불러오지 못했습니다: " + esc(error.message) : "오프라인입니다. 마지막으로 받은 내용을 보여 줍니다.");
-  data = {course: [], places: [], meta: {}};
-  rows.forEach(r => { if (r.col === COL.meta) data.meta = r.data; else data[r.col === COL.course ? "course" : "places"].push({id: r.id, ...r.data}); });
-  LS.set("seoulCache", JSON.stringify(data)); msg(""); render();
+  data = {course: [], places: [], meta: {}, check: []};
+  rows.forEach(r => { if (r.col === COL.meta) data.meta = r.data; else if (r.col === COL.check) data.check.push({id: r.id, ...r.data}); else data[r.col === COL.course ? "course" : "places"].push({id: r.id, ...r.data}); });
+  LS.set("seoulCache", JSON.stringify(data)); msg("");
+  const t = !jumped && data.course.find(c => c.date === today()); jumped = true;  // date day: open on today's course, once per visit
+  if (t) { region = regionOf(t); tab = "course"; }
+  render();
 }
 async function save(col, id, d) {
   if (!sb) { msg("도쿄 앱 링크로 한 번 열어야 저장할 수 있습니다."); return false; }
@@ -103,14 +150,106 @@ async function del(col, id) {
   const {error} = await sb.from("docs").delete().eq("col", COL[col]).eq("id", id);
   if (error) return msg("지우지 못했습니다: " + esc(error.message));
   if (editing[col] === id) fill(col, null);  // a later save must not bring the deleted row back
+  if (col === "places") sb.from("docs").delete().eq("col", COL.photos).eq("id", id).then(() => {});  // its photo goes too; a leftover row only wastes space
   load();
 }
 const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
 const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const mapQ = (name, r) => name.includes(r) ? name : r + " " + name;  // "부산 해운대" finds the right one on the map
 const naver = q => "https://map.naver.com/p/search/" + encodeURIComponent(q);
-const kakao = q => "https://map.kakao.com/?q=" + encodeURIComponent(q);
+const kakaoUrl = q => "https://map.kakao.com/?q=" + encodeURIComponent(q);
 const safeUrl = u => /^https:\/\//i.test(u || "") ? u : "";
+const cost = t => { const m = String(t || "").replace(/,/g, "").match(/([\d.]+)\s*만\s*(\d*)/); return m ? Math.round(+m[1] * 10000) + (+m[2] || 0) : +String(t || "").replace(/\D/g, "") || 0; };
+const pos = c => c.ord ?? c.createdAt;  // position within a day
+// Kakao Maps: JavaScript key is public by design and only works on the domains registered in the Kakao console
+const KAKAO_KEY = "8c9cead50d1683487f357e6dda4bcc94";
+let kReady = null, lastLc = null, openMap = null, resolving = false;
+const kakaoLoad = () => kReady || (kReady = new Promise((ok, no) => { const s = document.createElement("script");
+  s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&libraries=services&autoload=false`;
+  s.onload = () => kakao.maps.load(ok); s.onerror = () => { kReady = null; s.remove(); no(); }; document.head.appendChild(s); }));
+// each stop's coordinates come from Kakao place search on its own name; cached per phone, never written to the shared rows
+let GEO = {}; try { GEO = JSON.parse(LS.get("seoulGeo")) || {}; } catch (e) {}
+const geoQ = c => { const p = c.placeId && data.places.find(x => x.id === c.placeId); return p ? mapQ(p.name, regionOf(p)) : mapQ(c.title, regionOf(c)); };
+async function resolveGeo() {
+  const todo = [...new Set(data.course.map(geoQ))].filter(q => !(q in GEO)); if (!todo.length || resolving) return;
+  resolving = true;
+  try { await kakaoLoad(); const ps = new kakao.maps.services.Places();
+    for (const q of todo) { const g = await new Promise(ok => ps.keywordSearch(q, (d, s) => ok(s === "OK" ? {y: +d[0].y, x: +d[0].x, n: d[0].place_name} : s === "ZERO_RESULT" ? 0 : undefined), {size: 1}));
+      if (g !== undefined) GEO[q] = g; }
+    LS.set("seoulGeo", JSON.stringify(GEO)); render();
+  } catch (e) {} finally { resolving = false; }  // offline / blocked: stops just show without 길찾기
+}
+// between two stops: open Kakao Map directions from one to the next (shows which place each name matched)
+const km = (A, B) => { const r = Math.PI / 180, dx = (B.x - A.x) * r * Math.cos((A.y + B.y) / 2 * r), dy = (B.y - A.y) * r; return Math.hypot(dx, dy) * 6371; };
+// ponytail: door-to-door guess from straight-line distance (walk under 1.5 km, else subway/taxi); Kakao's real route API needs a server-side key
+const mins = d => d <= 1.5 ? Math.max(1, Math.round(d * 1.3 / 4.5 * 60)) : d <= 60 ? Math.round(15 + d * 3) : null;
+const hm = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+// between two stops: distance, rough travel time, a warning when the planned times leave less than that, and Kakao directions
+const leg = (a, b) => { const A = GEO[geoQ(a)], B = GEO[geoQ(b)]; if (!A || !B) return "";
+  const d = km(A, B), m = mins(d), g = a.time && b.time ? hm(b.time) - hm(a.time) : null;
+  const how = d < 0.05 ? "바로 옆" : m === null ? `직선 ${Math.round(d)}km · 도시 간 이동 (KTX·버스)` : `직선 ${d < 10 ? d.toFixed(1) : Math.round(d)}km · ${d <= 1.5 ? "걸어서" : "지하철·택시"} 약 ${m}분`;
+  const warn = g !== null && g < 0 ? "시간 순서가 거꾸로예요" : g !== null && m !== null && d >= 0.05 && g < m ? `${a.time}→${b.time} ${g}분 안에 이동만 약 ${m}분 걸려요` : "";
+  const u = `https://map.kakao.com/link/from/${encodeURIComponent(A.n)},${A.y},${A.x}/to/${encodeURIComponent(B.n)},${B.y},${B.x}`;
+  return `<div class="leg${warn ? " tight" : ""}"><a href="${u}" target="_blank" rel="noopener">길찾기 ›</a> <span>${how}</span>${warn ? `<div class="warn">${warn}</div>` : ""}<div class="muted small">${esc(A.n)} → ${esc(B.n)}</div></div>`; };
+// "근처": Kakao category search around a stop (1 km, nearest first); results live only in memory
+const NEAR = [["CE7", "카페"], ["FD6", "맛집"], ["AT4", "볼거리"], ["CT1", "전시·공연"]], NEAR_CAT = {CE7: "맛집", FD6: "맛집", AT4: "가볼 곳", CT1: "할 것"};
+let near = null; const nearRes = {};
+function nearBox(c) {
+  const [, cat] = near.split("/"), res = nearRes[near];
+  return `<div class="card near"><div class="chips">${NEAR.map(([k, l]) => `<button type="button" data-near="${c.id}/${k}" aria-pressed="${k === cat}">${l}</button>`).join("")}<button type="button" data-near="">닫기</button></div>`
+    + (res === undefined ? `<p class="muted">찾는 중…</p>` : !res.length ? `<p class="muted">1km 안에서 못 찾았어요.</p>`
+      : res.map((r, k) => `<div class="nr"><div class="grow"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.n)}</a><div class="muted small">${r.d < 1000 ? r.d + "m" : (r.d / 1000).toFixed(1) + "km"} · ${esc(r.c)}</div></div><button type="button" class="btn" data-nearadd="${k}/place">찜</button><button type="button" class="btn" data-nearadd="${k}/course">코스에</button></div>`).join("")) + `</div>`;
+}
+async function searchNear() {
+  const k0 = near; if (!k0 || nearRes[k0] !== undefined) return;
+  const [id, cat] = k0.split("/"), c = data.course.find(x => x.id === id), g = c && GEO[geoQ(c)]; if (!g) return;
+  nearRes[k0] = undefined;
+  try { await kakaoLoad(); } catch (e) { nearRes[k0] = []; lastLc = null; render(); return; }
+  new kakao.maps.services.Places().categorySearch(cat, (d, st) => {
+    nearRes[k0] = st === "OK" ? d.slice(0, 6).map(r => ({n: r.place_name, d: +r.distance, c: (r.category_name || "").split(" > ").pop(), url: safeUrl((r.place_url || "").replace(/^http:/, "https:")), y: +r.y, x: +r.x})) : [];
+    lastLc = null; render(); }, {location: new kakao.maps.LatLng(g.y, g.x), radius: 1000, sort: kakao.maps.services.SortBy.DISTANCE});
+}
+async function drawMap(d) {
+  const el = $("#dmap"); if (!el) return;
+  try { await kakaoLoad(); } catch (e) { el.textContent = "지도를 불러오지 못했습니다."; return; }
+  const pts = data.course.filter(c => (c.date || "") === d).sort((a, b) => pos(a) - pos(b)).map(c => GEO[geoQ(c)]).filter(Boolean);
+  if (!pts.length) { el.textContent = "지도에 표시할 장소를 찾지 못했습니다."; return; }
+  const map = new kakao.maps.Map(el, {center: new kakao.maps.LatLng(pts[0].y, pts[0].x), level: 5}), bounds = new kakao.maps.LatLngBounds();
+  pts.forEach((g, i) => { const ll = new kakao.maps.LatLng(g.y, g.x); bounds.extend(ll);
+    new kakao.maps.CustomOverlay({map, position: ll, content: `<div class="pin" title="${esc(g.n)}">${i + 1}</div>`}); });
+  if (pts.length > 1) { new kakao.maps.Polyline({map, path: pts.map(g => new kakao.maps.LatLng(g.y, g.x)), strokeWeight: 3, strokeColor: "#22397a", strokeOpacity: .7}); map.setBounds(bounds, 40, 40, 40, 40); }
+}
+// weather for a dated day at its first mapped stop (Open-Meteo: free, no key, 16 days ahead); memory only, once per open
+const WX = {};
+const WXI = c => c === 0 ? ["☀", "맑음"] : c <= 2 ? ["⛅", "구름 조금"] : c === 3 ? ["☁", "흐림"] : c <= 48 ? ["🌫", "안개"] : c <= 67 || (c >= 80 && c <= 82) ? ["☂", "비"] : c <= 77 || c === 85 || c === 86 ? ["❄", "눈"] : ["⚡", "뇌우"];
+function wxLine(d, list) {
+  const g = d && d >= today() && list.map(c => GEO[geoQ(c)]).find(Boolean); if (!g) return "";
+  const k = `latitude=${g.y.toFixed(2)}&longitude=${g.x.toFixed(2)}`;
+  if (!(k in WX)) { WX[k] = null;
+    fetch(`https://api.open-meteo.com/v1/forecast?${k}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Asia%2FSeoul&forecast_days=16`)
+      .then(r => r.ok ? r.json() : 0).then(j => { WX[k] = j && j.daily || 0; lastLc = null; render(); }, () => { WX[k] = 0; }); }
+  const w = WX[k], i = w ? w.time.indexOf(d) : -1; if (i < 0) return "";
+  const c = w.weather_code[i], pr = w.precipitation_probability_max[i], [ic, label] = WXI(c), lo = Math.round(w.temperature_2m_min[i]), hi = Math.round(w.temperature_2m_max[i]);
+  const snow = label === "눈", wet = !snow && (pr >= 60 || label === "비" || label === "뇌우");
+  const tip = snow ? " · 눈 와요! 미끄럼 조심" : wet ? " · 비 소식: 실내 대안은 정류장 ‘근처 → 전시·공연·카페’" : lo <= -5 ? " · 많이 추워요, 핫팩 챙기기" : "";
+  return `<div class="wx${wet || snow ? " wet" : ""}">${ic} ${label} · ${lo}° ~ ${hi}°${pr != null ? ` · 비 ${pr}%` : ""}${tip}</div>`;
+}
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+// little hearts flying out of a button (r = its rect, taken before a re-render removes it)
+function burst(r, chars = "♥♥✦♥") {
+  if (calm.matches || !r || !r.width) return;
+  for (let i = 0; i < 10; i++) { const s = document.createElement("span"); s.className = "fx"; s.textContent = chars[i % chars.length];
+    s.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;color:${["#ff5c8a", "#ffb020", "#7c8cff"][i % 3]};--dx:${Math.round((Math.random() - .5) * 170)}px;--dy:${Math.round(-40 - Math.random() * 120)}px;--r:${Math.round((Math.random() - .5) * 120)}deg`;
+    document.body.appendChild(s); s.addEventListener("animationend", () => s.remove()); }
+}
+const openChk = new Set();  // which days' packing lists are open, so a re-render keeps them open
+function checklist(d, past) {
+  const ck = (data.check || []).filter(x => x.date === d).sort((a, b) => a.createdAt - b.createdAt); if (past && !ck.length) return "";
+  return `<details class="chkl" data-ckday="${esc(d)}"${openChk.has(d) ? " open" : ""}><summary>준비물${ck.length ? ` ${ck.filter(x => x.done).length}/${ck.length}` : ""}</summary><div class="ckb">`
+    + ck.map(x => `<div class="ck${x.done ? " done" : ""}"><label class="chk"><input type="checkbox" data-ck="${x.id}"${x.done ? " checked" : ""}><span>${esc(x.t)}</span></label><button type="button" class="ckx" data-ckdel="${x.id}" aria-label="${esc(x.t)} 지우기">×</button></div>`).join("")
+    + `<form class="fk" data-day="${esc(d)}" autocomplete="off"><input name="t" maxlength="40" placeholder="예: 보조배터리, 핫팩, 예약 문자" aria-label="준비물 추가"><button class="btn">추가</button></form></div></details>`;
+}
+const won = n => n >= 10000 && n % 1000 === 0 ? (n / 10000).toLocaleString("ko-KR") + "만원" : n.toLocaleString("ko-KR") + "원";
 const dayLabel = d => { if (!d) return "날짜 미정"; const t = new Date(d + "T00:00:00"); return `${t.getMonth() + 1}월 ${t.getDate()}일 (${"일월화수목금토"[t.getDay()]})`; };
 const delBtn = (col, id) => `<button type="button" class="btn del${armed === col + "/" + id ? " arm" : ""}" data-del="${col}/${id}">${armed === col + "/" + id ? "한 번 더 누르면 삭제" : "삭제"}</button>`;
 
@@ -120,40 +259,103 @@ function render() {
   // upcoming days first, then undecided, then days already gone (faded) so the next date is always on top
   const rank = c => !c.date ? 1 : c.date < today() ? 2 : 0;
   const R = regions();
+  $("#regions").hidden = tab !== "places";
   if (!addingRegion) $("#regions").innerHTML = R.map(r => { const n = data.places.filter(p => regionOf(p) === r && !p.done).length;
     return `<button type="button" data-region="${esc(r)}" aria-pressed="${r === region}">${esc(r)}${n ? `<small>${n}</small>` : ""}</button>`; }).join("")
     + `<button type="button" data-addregion>+ 지역</button>`;
-  const sel = $("#fp").region;  // rebuild options only when the list changes, so an open form keeps its choice
-  if (sel.dataset.v !== R.join()) { const v = sel.value; sel.innerHTML = R.map(r => `<option>${esc(r)}</option>`).join(""); sel.dataset.v = R.join(); sel.value = v || region; }
-  const C = [...data.course].filter(c => regionOf(c) === region).sort((a, b) => rank(a) - rank(b) || ((a.date || "") + (a.time || "99")).localeCompare((b.date || "") + (b.time || "99")) || a.createdAt - b.createdAt);
-  let html = "", last = null;
-  C.forEach(c => {
-    if (c.date !== last || html === "") { html += `<h2 class="day"><span>${dayLabel(c.date)}${rank(c) === 2 ? " · 지난 날" : ""}</span><button type="button" class="btn" data-share="${c.date || ""}">공유</button></h2>`; last = c.date; }
-    html += `<div class="card${rank(c) === 2 ? " past" : ""}"><div class="item"><div class="t">${esc(c.time) || "–"}</div><div class="b"><div class="name">${esc(c.title)}</div>${c.memo ? `<div class="memo">${esc(c.memo)}</div>` : ""}</div></div>
-      <div class="acts"><a class="btn" href="${naver(mapQ(c.title, regionOf(c)))}" target="_blank" rel="noopener">네이버지도</a><a class="btn" href="${kakao(mapQ(c.title, regionOf(c)))}" target="_blank" rel="noopener">카카오맵</a><span class="end"></span><button type="button" class="btn" data-edit="course/${c.id}">고치기</button>${delBtn("course", c.id)}</div></div>`;
-  });
-  $("#lc").innerHTML = html || `<p class="muted">아직 코스가 없습니다. ‘+ 코스 추가’를 누르거나 찜 목록에서 ‘코스에 넣기’를 누르세요.</p>`;
+  for (const sel of [$("#fp").region, $("#fc").region])  // rebuild options only when the list changes, so an open form keeps its choice
+    if (sel.dataset.v !== R.join()) { const v = sel.value; sel.innerHTML = R.map(r => `<option>${esc(r)}</option>`).join(""); sel.dataset.v = R.join(); sel.value = v || region; }
+  // one timeline per day; within a day the order is whatever ▲▼ / time insertion left in `ord`
+  const days = new Map();
+  data.course.slice().sort((a, b) => rank(a) - rank(b) || (a.date || "").localeCompare(b.date || "") || pos(a) - pos(b))
+    .forEach(c => { const d = c.date || ""; days.has(d) || days.set(d, []); days.get(d).push(c); });
+  const now = new Date().toTimeString().slice(0, 5);
+  const lc = [...days].map(([d, list]) => {
+    const r = rank(list[0]), sum = list.reduce((s, c) => s + (+c.cost || 0), 0);
+    // on the day itself: the stop right after the last one whose time has passed
+    const gone = list.reduce((k, c, i) => c.time && c.time < now ? i : k, -1), next = d === today() ? list[gone + 1] : null;
+    const pins = list.filter(c => GEO[geoQ(c)]).length;
+    return `<h2 class="day"><span>${d === today() ? "오늘 · " : ""}${dayLabel(d)}${r === 2 ? " · 지난 날" : ""}${sum ? ` <span class="cost">약 ${won(sum)}</span>` : ""}</span><span>${pins ? `<button type="button" class="btn" data-daymap="${d}" aria-pressed="${openMap === d}">지도</button> ` : ""}<button type="button" class="btn" data-share="${d}">공유</button></span></h2>`
+      + wxLine(d, list) + (openMap === d ? `<div class="dmap" id="dmap"></div>` : "")
+      + `<div class="tl">${list.map((c, i) => (i ? leg(list[i - 1], c) : "") + course(c, r === 2, c === next, i, list.length, new Set(list.map(regionOf)).size > 1) + (near && near.startsWith(c.id + "/") ? nearBox(c) : "")).join("")}</div>` + checklist(d, r === 2);
+  }).join("") || `<p class="muted">아직 코스가 없습니다. ‘+ 코스 추가’를 누르거나 찜 목록에서 ‘코스에 넣기’를 누르세요.</p>`;
+  // only touch the DOM when something changed, so an open map isn't rebuilt by every 30 s poll
+  if (lc !== lastLc) {  // a half-typed packing item survives the other phone's change
+    const a = document.activeElement, typing = a && a.closest && a.closest(".fk") ? [a.closest(".fk").dataset.day, a.value] : null;
+    $("#lc").innerHTML = lastLc = lc; if (openMap !== null) drawMap(openMap);
+    const f = typing && $(`.fk[data-day="${CSS.escape(typing[0])}"] input`); if (f) { f.value = typing[1]; f.focus(); } }
+  if (tab === "course") { queueMicrotask(resolveGeo); if (near) queueMicrotask(searchNear); }
+  // after a date: offer once to tick the wish-list places that were on that day's course
+  const been = [...new Set(data.course.filter(c => c.date && c.date < today() && c.placeId).map(c => c.placeId))]
+    .map(id => data.places.find(p => p.id === id)).filter(p => p && !p.done && !asked().includes(p.id));
+  $("#ask").innerHTML = been.length ? `<div class="card"><b>지난 데이트에 간 곳</b>을 ‘다녀온 곳’으로 체크할까요?<div class="memo">${been.map(p => esc(p.name)).join(", ")}</div>
+    <div class="acts"><button type="button" class="btn pri" data-been="${been.map(p => p.id).join(",")}">모두 체크</button><button type="button" class="btn" data-notbeen="${been.map(p => p.id).join(",")}">아니요</button></div></div>` : "";
+  // before a date: places on an upcoming course still marked "예약 필요"
+  const rsv = data.course.filter(c => c.date && c.date >= today() && c.placeId).map(c => [c, data.places.find(p => p.id === c.placeId)]).filter(([, p]) => p && p.rsv === "need");
+  if (rsv.length) $("#ask").innerHTML += `<div class="banner"><b>아직 예약 안 한 곳</b>${rsv.map(([c, p]) => `<div class="nr"><div class="grow">${dayLabel(c.date)} · ${esc(p.name)}</div><button type="button" class="btn" data-rsvdone="${p.id}">예약했어요</button></div>`).join("")}</div>`;
+  const pk = picked && data.places.find(p => p.id === picked);
+  $("#pick").innerHTML = pk && !pk.done ? `<div class="lead">오늘은 여기 어때요?</div>` + card(pk, regionOf(pk) !== region) : "";
+  queueMicrotask(fetchPhotos);
   // this region's wish list, grouped by kind in the order of 이룸's list; ticked ones stay (struck through) at the end of their group
   const ord = c => { const i = CATS.indexOf(c || "맛집"); return i < 0 ? CATS.length : i; };
+  // search looks through every region, so "어디 있었지" works without switching chips
+  const q = $("#q").value.trim().toLowerCase();
+  if (q) { const hits = data.places.filter(p => (p.name + " " + (p.memo || "")).toLowerCase().includes(q));
+    $("#lp").innerHTML = hits.map(p => card(p, true)).join("") || `<p class="muted">‘${esc(q)}’ 찜이 없습니다.</p>`; return; }
   const P = [...data.places].filter(p => regionOf(p) === region).sort((a, b) => ord(a.cat) - ord(b.cat) || !!a.done - !!b.done || a.createdAt - b.createdAt);
   let lastCat = null;
   $("#lp").innerHTML = P.map(p => (p.cat || "맛집") === lastCat ? card(p) : `<h3>${esc(lastCat = p.cat || "맛집")}</h3>` + card(p)).join("")
     || `<p class="muted">${esc(region)}에 찜한 곳이 없습니다.</p>`
     + (!BASE_REGIONS.includes(region) && !data.course.some(c => regionOf(c) === region) ? `<button type="button" class="btn" data-dropregion>‘${esc(region)}’ 지역 빼기</button>` : "");
 }
-function card(p) {
-  const q = mapQ(p.name, regionOf(p));
-  return `<div class="card${p.done ? " done" : ""}"><label class="chk"><input type="checkbox" data-done="${p.id}"${p.done ? " checked" : ""}><span class="name">${esc(p.name)}</span></label>${p.memo ? `<div class="memo">${esc(p.memo)}</div>` : ""}
-    <div class="acts"><a class="btn" href="${safeUrl(p.link) ? esc(p.link) : naver(q)}" target="_blank" rel="noopener">${safeUrl(p.link) ? "지도 링크" : "네이버지도"}</a>${data.course.some(c => c.title === p.name && regionOf(c) === regionOf(p)) ? `<span class="muted">코스에 있음</span>` : `<button type="button" class="btn" data-tocourse="${p.id}">코스에 넣기</button>`}<span class="end"></span><button type="button" class="btn" data-edit="places/${p.id}">고치기</button>${delBtn("places", p.id)}</div></div>`;
+const asked = () => { try { return JSON.parse(LS.get("seoulAsked")) || []; } catch (e) { return []; } };  // places this phone was already asked about
+let picked = null;  // "뭐 하지? 뽑기" result, kept until the next draw or region change
+const photos = {}, fetching = new Set();  // id -> {v, src}; memory only (too big for localStorage)
+async function fetchPhotos() {
+  if (!sb) return;
+  const ids = data.places.filter(p => p.photo && !(photos[p.id] && photos[p.id].v === p.photo) && !fetching.has(p.id) && document.querySelector(`[data-ph="${p.id}"]`)).map(p => p.id);
+  if (!ids.length) return;
+  ids.forEach(id => fetching.add(id));
+  const {data: rows} = await sb.from("docs").select("id,data").eq("col", COL.photos).in("id", ids);
+  ids.forEach(id => fetching.delete(id));
+  ids.forEach(id => { const p = data.places.find(x => x.id === id); photos[id] = {v: p && p.photo, src: ""}; });  // missing row: don't ask again
+  (rows || []).forEach(r => { if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r.data.src || "")) photos[r.id] = {v: r.data.v, src: r.data.src}; });
+  render();
+}
+// phone photos are 3–12 MB: shrink to ≤1024 px JPEG (~100–250 KB) before it goes in a row
+async function shrink(file) {
+  const img = await createImageBitmap(file, {imageOrientation: "from-image"});
+  for (const [max, qual] of [[1024, .72], [800, .6], [640, .5]]) {
+    const s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const src = c.toDataURL("image/jpeg", qual); if (src.length < 350000 || max === 640) return src;
+  }
+}
+const RSV = {need: `<span class="tag warn">예약 필요</span>`, done: `<span class="tag">예약 완료</span>`};
+function card(p, showRegion) {
+  const q = mapQ(p.name, regionOf(p)), inCourse = data.course.some(c => c.placeId === p.id || (c.title === p.name && regionOf(c) === regionOf(p)));
+  const ph = p.photo ? `<button type="button" class="ph" data-ph="${p.id}" aria-label="사진 크게 보기">${photos[p.id] && photos[p.id].v === p.photo ? `<img src="${photos[p.id].src}" alt="">` : ""}</button>` : "";
+  return `<div class="card${p.done ? " done" : ""}"><div class="top"><label class="chk"><input type="checkbox" data-done="${p.id}"${p.done ? " checked" : ""}><span><span class="name">${esc(p.name)}</span>${showRegion ? `<span class="tag">${esc(regionOf(p))}</span>` : ""}${RSV[p.rsv] || ""}</span></label>${ph}</div>${p.memo ? `<div class="memo">${esc(p.memo)}</div>` : ""}
+    <div class="acts"><a class="btn" href="${safeUrl(p.link) ? esc(p.link) : naver(q)}" target="_blank" rel="noopener">${safeUrl(p.link) ? "지도 링크" : "네이버지도"}</a>${p.rsv === "need" ? `<button type="button" class="btn" data-rsvdone="${p.id}">예약했어요</button>` : ""}${inCourse ? `<span class="muted">코스에 있음</span>` : `<button type="button" class="btn" data-tocourse="${p.id}">코스에 넣기</button>`}<span class="end"></span><button type="button" class="btn" data-edit="places/${p.id}">고치기</button>${delBtn("places", p.id)}</div></div>`;
+}
+function course(c, past, isNext, i, n, multi) {
+  const p = c.placeId && data.places.find(x => x.id === c.placeId), q = mapQ(c.title, regionOf(c));
+  const g = GEO[geoQ(c)];  // found on Kakao: one exact pin instead of two name searches
+  const map = safeUrl(c.link) ? `<a class="btn" href="${esc(c.link)}" target="_blank" rel="noopener">지도 링크</a>`
+    : g ? `<a class="btn" href="https://map.kakao.com/link/map/${encodeURIComponent(g.n)},${g.y},${g.x}" target="_blank" rel="noopener">지도</a>`
+    : `<a class="btn" href="${naver(q)}" target="_blank" rel="noopener">네이버</a><a class="btn" href="${kakaoUrl(q)}" target="_blank" rel="noopener">카카오</a>`;
+  return `<div class="card${past ? " past" : ""}${isNext ? " next" : ""}"><div class="item"><div class="t">${esc(c.time) || "–"}</div><div class="b"><div class="name">${esc(c.title)}${multi ? `<span class="tag">${esc(regionOf(c))}</span>` : ""}${isNext ? `<span class="tag">다음</span>` : ""}${p ? RSV[p.rsv] || "" : ""}</div>${+c.cost ? `<div class="cost">약 ${won(+c.cost)}</div>` : ""}${GEO[geoQ(c)] === 0 ? `<div class="cost">카카오맵에서 못 찾았어요. 가게 이름으로 고치면 길찾기가 생겨요.</div>` : ""}${c.memo ? `<div class="memo">${esc(c.memo)}</div>` : ""}</div><div class="mvs"><button type="button" class="btn mv" data-mv="${c.id}/-1" aria-label="위로"${i ? "" : " disabled"}>▲</button><button type="button" class="btn mv" data-mv="${c.id}/1" aria-label="아래로"${i < n - 1 ? "" : " disabled"}>▼</button></div></div>
+    <div class="acts">${map}${GEO[geoQ(c)] ? `<button type="button" class="btn" data-near="${c.id}/CE7" aria-pressed="${!!near && near.startsWith(c.id + "/")}">근처</button>` : ""}<span class="end"></span><button type="button" class="btn" data-edit="course/${c.id}">고치기</button>${delBtn("course", c.id)}</div></div>`;
 }
 // item = edit that row; prefill = new row with some fields filled (from the wish list)
 function fill(col, item, prefill) {
   const f = col === "course" ? $("#fc") : $("#fp"), v = item || prefill;
   editing[col] = item ? item.id : null;
   [...f.elements].forEach(el => { if (el.name) el.value = v ? v[el.name] || "" : ""; });
-  if (col === "course" && !item) { const d = LS.get("seoulLastDate") || ""; f.date.value = d >= today() ? d : ""; }  // several stops on one day: keep the day, but never a day already gone
+  if (col === "course" && !item && !(prefill && prefill.date)) { const d = LS.get("seoulLastDate") || ""; f.date.value = d >= today() ? d : ""; }  // several stops on one day: keep the day, but never a day already gone
   if (col === "places" && !item) f.cat.value = CATS.includes(LS.get("seoulLastCat")) ? LS.get("seoulLastCat") : "맛집";
-  if (col === "places") f.region.value = item ? regionOf(item) : region;
+  f.region.value = item ? regionOf(item) : (prefill && prefill.region) || region;
+  if (col === "places") $("#pfile").value = "";
   f.querySelector("button.pri").textContent = item ? "고친 내용 저장" : col === "course" ? "코스에 넣기" : "찜하기";
   f.querySelector("[data-cancel]").hidden = !v;
   f.closest("details").open = !!v;
@@ -172,6 +374,12 @@ const putShare = r => { const f = $("#fp"); f.name.value = r.name; f.link.value 
 $("#fp").name.addEventListener("paste", e => { const r = fromShare(e.clipboardData && e.clipboardData.getData("text")); if (r) { e.preventDefault(); putShare(r); } });
 // keyboard clipboard chips (Galaxy) insert without a paste event, and inputs flatten line breaks
 $("#fp").name.addEventListener("input", e => { const r = /https:\/\//.test(e.target.value) && fromShare(e.target.value); if (r) putShare(r); });
+// where a new/moved stop goes in its day: by time before the first later-timed stop, untimed at the end
+function slot(id, d) {
+  const L = data.course.filter(c => c.id !== id && (c.date || "") === d.date).sort((a, b) => pos(a) - pos(b));
+  const j = d.time ? L.findIndex(c => c.time && c.time > d.time) : -1;
+  return j < 0 ? (L.length ? Math.max(Date.now(), pos(L[L.length - 1]) + 1) : Date.now()) : j === 0 ? pos(L[0]) - 1 : (pos(L[j - 1]) + pos(L[j])) / 2;
+}
 let busy = false;
 async function submit(col, e) {
   e.preventDefault(); if (!sb) return msg("도쿄 앱 링크로 한 번 열어야 저장할 수 있습니다.");
@@ -179,10 +387,18 @@ async function submit(col, e) {
   const f = e.target, d = Object.fromEntries([...f.elements].filter(el => el.name).map(el => [el.name, el.value.trim()]));
   if (col === "places" && d.link && !safeUrl(d.link)) return msg("지도 링크는 https:// 로 시작해야 합니다.");
   const id = editing[col] || rid(), old = data[col].find(x => x.id === id), btn = f.querySelector("button.pri"), label = btn.textContent;
+  if (col === "course") { d.cost = String(cost(d.cost) || ""); if (!old || old.date !== d.date || old.time !== d.time) d.ord = slot(id, d); }
   busy = true; btn.disabled = true; btn.textContent = "저장 중…";
+  const file = col === "places" && $("#pfile").files[0];
+  if (file) { let src; try { src = await shrink(file); } catch (err) { busy = false; btn.disabled = false; btn.textContent = label; return msg("이 사진은 읽지 못했습니다. 다른 사진(JPG·PNG)으로 해 주세요."); }
+    const v = Date.now(), {error} = await sb.from("docs").upsert({trip: key, col: COL.photos, id, data: {v, src}, updated_at: new Date().toISOString()});
+    if (error) { busy = false; btn.disabled = false; btn.textContent = label; return msg("사진을 올리지 못했습니다: " + esc(error.message)); }
+    photos[id] = {v, src}; d.photo = v; }
   if (col === "course") LS.set("seoulLastDate", d.date); else LS.set("seoulLastCat", d.cat);
   // a new row belongs to the region on screen; an edited row keeps its own
+  const at = btn.getBoundingClientRect();
   try { if (await save(col, id, {...(old || {createdAt: Date.now(), region}), ...d, id: undefined})) {
+      if (!old) burst(at, col === "places" ? "♥♥✦" : "✦♥★");
       fill(col, null);
       if (d.region && d.region !== region) { region = d.region; LS.set("seoulRegion", region); render(); }  // follow the row to where it went
     } else btn.textContent = label; }
@@ -192,8 +408,10 @@ $("#fc").addEventListener("submit", e => submit("course", e));
 $("#fp").addEventListener("submit", e => submit("places", e));
 document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.tab) { tab = b.dataset.tab; LS.set("seoulTab", tab); render(); }
-  else if (b.dataset.region) { region = b.dataset.region; LS.set("seoulRegion", region); armed = null; fill("course", null); fill("places", null); render(); }
+  if (b.dataset.tab) { tab = b.dataset.tab; LS.set("seoulTab", tab); render(); const m = $("main"); m.classList.add("enter"); setTimeout(() => m.classList.remove("enter"), 450); }
+  else if (b.hasAttribute("data-coin")) burst(b.getBoundingClientRect());
+  else if (b.dataset.ckdel) del("check", b.dataset.ckdel);
+  else if (b.dataset.region) { region = b.dataset.region; $("#q").value = ""; picked = null; document.querySelector("[data-pick]").textContent = "뭐 하지? 뽑기"; LS.set("seoulRegion", region); armed = null; fill("course", null); fill("places", null); render(); }
   else if (b.hasAttribute("data-addregion")) {
     if (!sb) return msg("도쿄 앱 링크로 한 번 열어야 저장할 수 있습니다.");
     addingRegion = true;
@@ -206,20 +424,76 @@ document.addEventListener("click", async e => {
     if (!await save("meta", "regions", {list})) return;
     region = "서울"; LS.set("seoulRegion", region); fill("course", null); fill("places", null); render();
   }
+  else if (b.dataset.near !== undefined) { near = b.dataset.near && near !== b.dataset.near ? b.dataset.near : null; lastLc = null; render(); }
+  else if (b.dataset.nearadd) {  // a nearby result goes to the wish list (same region) or opens the course form after this stop's day
+    const [k, to] = b.dataset.nearadd.split("/"), r = (nearRes[near] || [])[+k], c = near && data.course.find(x => x.id === near.split("/")[0]); if (!r || !c) return;
+    const reg = regionOf(c); GEO[mapQ(r.n, reg)] = {y: r.y, x: r.x, n: r.n}; LS.set("seoulGeo", JSON.stringify(GEO));  // exact spot, no second search
+    if (to === "place") { if (data.places.some(p => p.name === r.n && regionOf(p) === reg)) return msg(`${esc(r.n)}은(는) 이미 찜에 있어요.`, false);
+      const at = b.getBoundingClientRect(); b.disabled = true; if (await save("places", rid(), {region: reg, cat: NEAR_CAT[near.split("/")[1]] || "맛집", name: r.n, memo: "", link: r.url, rsv: "", done: false, createdAt: Date.now()})) { burst(at); msg(`${esc(r.n)}을(를) ${esc(reg)} 찜에 넣었어요.`, false); } else b.disabled = false; }
+    else fill("course", null, {title: r.n, link: r.url, region: reg, date: c.date || ""});
+  }
+  else if (b.dataset.daymap !== undefined) { openMap = openMap === b.dataset.daymap ? null : b.dataset.daymap; lastLc = null; render(); }
   else if (b.dataset.share !== undefined) {  // one day's course as plain text: phone share sheet (KakaoTalk), else clipboard
-    const day = b.dataset.share, list = data.course.filter(c => (c.date || "") === day && regionOf(c) === region).sort((x, y) => (x.time || "99").localeCompare(y.time || "99"));
-    const text = `${dayLabel(day)} 데이트 코스\n` + list.map(c => `${c.time || "-"} ${c.title}${c.memo ? " (" + c.memo.replace(/\s+/g, " ") + ")" : ""}`).join("\n");
+    const day = b.dataset.share, list = data.course.filter(c => (c.date || "") === day).sort((x, y) => pos(x) - pos(y)), sum = list.reduce((s, c) => s + (+c.cost || 0), 0);
+    const text = `${dayLabel(day)} 데이트 코스\n` + list.map(c => `${c.time || "-"} ${new Set(list.map(regionOf)).size > 1 ? "[" + regionOf(c) + "] " : ""}${c.title}${c.memo ? " (" + c.memo.replace(/\s+/g, " ") + ")" : ""}`).join("\n") + (sum ? `\n예상 비용 약 ${won(sum)}` : "");
     if (navigator.share) { try { await navigator.share({text}); return; } catch (e) { if (e.name === "AbortError") return; } }  // other failures: copy instead
     try { await navigator.clipboard.writeText(text); msg("코스를 복사했습니다. 카톡에 붙여 넣으세요.", false); setTimeout(() => msg(""), 3000); } catch (e) { msg("복사하지 못했습니다."); }
   }
   else if (b.hasAttribute("data-cancel")) fill(b.closest("form").id === "fc" ? "course" : "places", null);
   else if (b.dataset.edit) { const [c, id] = b.dataset.edit.split("/"); fill(c, data[c].find(x => x.id === id)); }
   else if (b.dataset.del) { if (armed === b.dataset.del) { armed = null; const [c, id] = b.dataset.del.split("/"); del(c, id); } else { const a = armed = b.dataset.del; render(); setTimeout(() => { if (armed === a) { armed = null; render(); } }, 4000); } }
+  else if (b.dataset.mv) {  // ▲▼: swap places with the neighbour in that day's timeline
+    const [id, dir] = b.dataset.mv.split("/"), c = data.course.find(x => x.id === id); if (!c || busy) return;
+    const L = data.course.filter(x => (x.date || "") === (c.date || "")).sort((a, b) => pos(a) - pos(b)), i = L.indexOf(c), o = L[i + +dir];
+    if (!o) return;
+    const [pc, po] = pos(c) === pos(o) ? [pos(o) + +dir, pos(c)] : [pos(o), pos(c)];
+    busy = true; b.disabled = true;
+    const row = (x, ord) => { const {id: _, ...rest} = x; return {trip: key, col: COL.course, id: x.id, data: {...rest, ord}, updated_at: new Date().toISOString()}; };
+    const {error} = await sb.from("docs").upsert([row(c, pc), row(o, po)]);
+    busy = false; if (error) return msg("순서를 바꾸지 못했습니다: " + esc(error.message)); load();
+  }
+  else if (b.dataset.been || b.dataset.notbeen) {  // after-date question: tick them all, or just stop asking on this phone
+    const ids = (b.dataset.been || b.dataset.notbeen).split(",");
+    LS.set("seoulAsked", JSON.stringify([...asked(), ...ids].slice(-300)));
+    if (b.dataset.been) { b.disabled = true; const at = b.getBoundingClientRect();
+      const rows = ids.map(id => data.places.find(x => x.id === id)).filter(Boolean).map(({id, ...rest}) => ({trip: key, col: COL.places, id, data: {...rest, done: true}, updated_at: new Date().toISOString()}));
+      const {error} = await sb.from("docs").upsert(rows); if (error) { LS.set("seoulAsked", JSON.stringify(asked().filter(x => !ids.includes(x)))); b.disabled = false; return msg("체크하지 못했습니다: " + esc(error.message)); }
+      burst(at, "✓♥✦"); return load(); }
+    render();
+  }
+  else if (b.hasAttribute("data-pick")) {  // random not-yet-visited place here (of the chosen kind), never the same twice in a row
+    const cat = $("#pc").value, pool = data.places.filter(p => regionOf(p) === region && !p.done && (!cat || (p.cat || "맛집") === cat));
+    const pool2 = pool.length > 1 ? pool.filter(p => p.id !== picked) : pool;
+    if (!pool2.length) { picked = null; render(); return msg(`${esc(region)}에 ${cat ? esc(cat) + " " : ""}안 가 본 찜이 없습니다.`, false); }
+    const show = () => { picked = pool2[Math.floor(Math.random() * pool2.length)].id; msg(""); render(); b.textContent = "다시 뽑기"; const c = $("#pick .card"); if (c) c.classList.add("flip"); };
+    if (calm.matches || pool2.length < 2) return show();
+    b.disabled = true; let n = 0;  // a short "두구두구" shuffle through the candidates before the card flips in
+    const t = setInterval(() => { $("#pick").innerHTML = `<div class="card rolling"><div class="lead">두구두구…</div><div class="name">${esc(pool2[n++ % pool2.length].name)}</div></div>`;
+      if (n > 8) { clearInterval(t); b.disabled = false; show(); } }, 80);
+  }
+  else if (b.dataset.ph) { const ph = photos[b.dataset.ph]; if (!ph || !ph.src) return;
+    const d = $("#pv"); d.querySelector("img").src = ph.src; d.dataset.id = b.dataset.ph; d.showModal(); }
+  else if (b.hasAttribute("data-phclose")) $("#pv").close();
+  else if (b.hasAttribute("data-phdel")) {  // the place forgets its photo; the photo row goes too
+    const d = $("#pv"), p = data.places.find(x => x.id === d.dataset.id); d.close(); if (!p) return;
+    const {id, ...rest} = p; delete rest.photo;
+    if (await save("places", id, rest)) { delete photos[id]; sb.from("docs").delete().eq("col", COL.photos).eq("id", id).then(() => {}); }
+  }
+  else if (b.dataset.rsvdone) { const p = data.places.find(x => x.id === b.dataset.rsvdone); if (!p) return;
+    const at = b.getBoundingClientRect(); b.disabled = true; const {id: _, ...rest} = p; if (await save("places", p.id, {...rest, rsv: "done"})) burst(at, "✓✦♥"); else b.disabled = false; }
   else if (b.dataset.tocourse) { const p = data.places.find(x => x.id === b.dataset.tocourse);
-    if (!p) return; tab = "course"; LS.set("seoulTab", tab); render(); fill("course", null, {title: p.name, memo: p.memo || ""}); }
+    if (!p) return; region = regionOf(p); LS.set("seoulRegion", region); $("#q").value = ""; tab = "course"; LS.set("seoulTab", tab); render(); fill("course", null, {title: p.name, memo: p.memo || "", link: p.link || "", placeId: p.id, region: regionOf(p)}); }
 });
+$("#q").addEventListener("input", render);
 // "+ 지역": stored once in seoulMeta/regions so the empty region shows on both phones
 document.addEventListener("submit", async e => {
+  if (e.target.classList.contains("fk")) {  // packing list: add one item to that day
+    e.preventDefault(); const t = e.target.t.value.trim(), d = e.target.dataset.day; if (!t) return;
+    openChk.add(d); e.target.t.value = "";
+    if (!await save("check", rid(), {date: d, t, done: false, createdAt: Date.now()})) { const f = $(`.fk[data-day="${CSS.escape(d)}"]`); if (f) f.t.value = t; }
+    const f = $(`.fk[data-day="${CSS.escape(d)}"] input`); if (f) f.focus();  // keep adding without tapping again
+    return;
+  }
   if (e.target.id !== "fr") return; e.preventDefault();
   const name = e.target.r.value.trim().replace(/\s+/g, " "); if (!name) return;
   await load();  // the other phone may have added one since the last poll
@@ -228,13 +502,21 @@ document.addEventListener("submit", async e => {
   addingRegion = false; region = name; LS.set("seoulRegion", region); fill("course", null); fill("places", null); render();
 });
 // tick = been there; saved at once, put back if the save fails
+document.addEventListener("toggle", e => { const d = e.target.dataset && e.target.dataset.ckday; if (d !== undefined) e.target.open ? openChk.add(d) : openChk.delete(d); }, true);
 document.addEventListener("change", async e => {
+  const ck = e.target.dataset && e.target.dataset.ck, x = ck && (data.check || []).find(y => y.id === ck);
+  if (x) { const at = e.target.getBoundingClientRect(), on = e.target.checked; e.target.disabled = true; const {id: _, ...rest} = x;
+    if (!await save("check", x.id, {...rest, done: on})) { e.target.checked = !on; e.target.disabled = false; return; }
+    const all = data.check.filter(y => y.date === x.date); if (on && all.every(y => y.done)) burst(at, "✓♥✦★");  // last one ticked: all packed
+    return; }
   const id = e.target.dataset && e.target.dataset.done, p = id && data.places.find(x => x.id === id); if (!p || !sb) return;
   e.target.disabled = true; const {id: _, ...rest} = p;
-  if (!await save("places", id, {...rest, done: e.target.checked})) { e.target.checked = !e.target.checked; e.target.disabled = false; }
+  const at = e.target.getBoundingClientRect();
+  if (!await save("places", id, {...rest, done: e.target.checked})) { e.target.checked = !e.target.checked; e.target.disabled = false; } else if (e.target.checked) burst(at, "✓♥✦");
 });
 if (!key) document.querySelectorAll("details").forEach(d => d.hidden = true);
 if (!key) msg("이 폰에 여행 열쇠가 없습니다. 카톡으로 받은 도쿄 앱 링크(끝에 #k=…가 붙은 것)로 한 번 열면 국내도 같이 열립니다.");
+{ const t = data.course.find(c => c.date === today()); if (t) { region = regionOf(t); tab = "course"; jumped = true; } }  // offline on the day: the cached course still opens first
 render(); load();
 // ponytail: 30 s poll instead of realtime; fine for two people editing now and then
 setInterval(() => { if (!document.hidden) load(); }, 30000);
