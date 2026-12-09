@@ -94,6 +94,7 @@ async function load() {
   LS.set("seoulCache", JSON.stringify(data)); msg(""); render();
 }
 async function save(col, id, d) {
+  if (!sb) { msg("도쿄 앱 링크로 한 번 열어야 저장할 수 있습니다."); return false; }
   const {error} = await sb.from("docs").upsert({trip: key, col: COL[col], id, data: d, updated_at: new Date().toISOString()});
   if (error) { msg("저장하지 못했습니다" + (navigator.onLine ? ": " + esc(error.message) : " (오프라인). 연결된 뒤 다시 해 주세요.")); return false; }
   await load(); return true;
@@ -104,6 +105,7 @@ async function del(col, id) {
   if (editing[col] === id) fill(col, null);  // a later save must not bring the deleted row back
   load();
 }
+const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
 const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const mapQ = (name, r) => name.includes(r) ? name : r + " " + name;  // "부산 해운대" finds the right one on the map
 const naver = q => "https://map.naver.com/p/search/" + encodeURIComponent(q);
@@ -116,8 +118,7 @@ function render() {
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === tab));
   $("#course").hidden = tab !== "course"; $("#places").hidden = tab !== "places";
   // upcoming days first, then undecided, then days already gone (faded) so the next date is always on top
-  const t = new Date(), today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
-  const rank = c => !c.date ? 1 : c.date < today ? 2 : 0;
+  const rank = c => !c.date ? 1 : c.date < today() ? 2 : 0;
   const R = regions();
   if (!addingRegion) $("#regions").innerHTML = R.map(r => { const n = data.places.filter(p => regionOf(p) === r && !p.done).length;
     return `<button type="button" data-region="${esc(r)}" aria-pressed="${r === region}">${esc(r)}${n ? `<small>${n}</small>` : ""}</button>`; }).join("")
@@ -150,7 +151,7 @@ function fill(col, item, prefill) {
   const f = col === "course" ? $("#fc") : $("#fp"), v = item || prefill;
   editing[col] = item ? item.id : null;
   [...f.elements].forEach(el => { if (el.name) el.value = v ? v[el.name] || "" : ""; });
-  if (col === "course" && !item) f.date.value = LS.get("seoulLastDate") || "";  // several stops on one day: keep the day
+  if (col === "course" && !item) { const d = LS.get("seoulLastDate") || ""; f.date.value = d >= today() ? d : ""; }  // several stops on one day: keep the day, but never a day already gone
   if (col === "places" && !item) f.cat.value = CATS.includes(LS.get("seoulLastCat")) ? LS.get("seoulLastCat") : "맛집";
   if (col === "places") f.region.value = item ? regionOf(item) : region;
   f.querySelector("button.pri").textContent = item ? "고친 내용 저장" : col === "course" ? "코스에 넣기" : "찜하기";
@@ -201,7 +202,7 @@ document.addEventListener("click", async e => {
   }
   else if (b.hasAttribute("data-cancelregion")) { addingRegion = false; render(); }
   else if (b.hasAttribute("data-dropregion")) {  // typo or plan dropped: only offered when nothing is saved there
-    const list = ((data.meta && data.meta.list) || []).filter(r => r !== region);
+    await load(); const list = ((data.meta && data.meta.list) || []).filter(r => r !== region);
     if (!await save("meta", "regions", {list})) return;
     region = "서울"; LS.set("seoulRegion", region); fill("course", null); fill("places", null); render();
   }
@@ -221,6 +222,7 @@ document.addEventListener("click", async e => {
 document.addEventListener("submit", async e => {
   if (e.target.id !== "fr") return; e.preventDefault();
   const name = e.target.r.value.trim().replace(/\s+/g, " "); if (!name) return;
+  await load();  // the other phone may have added one since the last poll
   const list = [...new Set([...((data.meta && data.meta.list) || []), name])];
   if (!regions().includes(name) && !await save("meta", "regions", {list})) return;
   addingRegion = false; region = name; LS.set("seoulRegion", region); fill("course", null); fill("places", null); render();
