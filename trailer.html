@@ -55,7 +55,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div class="bars" id="bars"></div>
   <div class="title" id="title"><div><h1>도쿄, 둘이서</h1><p>2027년 1월 15일부터 4박 5일</p><div class="who"><span><i class="j"></i>재하</span><span><i class="r"></i>이룸</span></div></div></div>
   <div class="cap" id="cap" aria-live="polite"></div>
-  <div class="hint" id="hint">왼쪽·오른쪽을 눌러 넘기기 · 꾹 누르면 멈춤</div>
+  <div class="hint" id="hint" hidden>왼쪽·오른쪽을 눌러 넘기기 · 꾹 누르면 멈춤</div>
   <div class="end" id="end" hidden></div>
   <button type="button" class="snd" id="snd" aria-pressed="true" aria-label="소리"><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg></button>
   <button type="button" class="x" id="x" aria-label="닫기">×</button>
@@ -243,7 +243,7 @@ function gate(onRestart) {
   const g = $("#load"); g.className = "load gate"; g.style.opacity = 1;
   g.innerHTML = `<div><button type="button" class="play" id="play">재생</button><p>45초 · 소리가 나요</p></div>`;
   $("#ui").hidden = false;
-  const go = () => { if (started) return; started = true; Sound.start(); paused = wasPaused = false; g.style.opacity = 0; setTimeout(() => g.remove(), 650); bindControls(onRestart); };
+  const go = () => { if (started) return; started = true; Sound.start(); paused = wasPaused = false; g.style.opacity = 0; setTimeout(() => g.remove(), 650); $("#hint").hidden = false; bindControls(onRestart); };
   $("#play").addEventListener("click", go); $("#play").focus({preventScroll: true});
   $("#snd").addEventListener("click", e => { e.currentTarget.setAttribute("aria-pressed", String(Sound.toggle())); });  // works before 재생 too
   $("#x").addEventListener("click", () => { if (!started) location.href = APP; });
@@ -253,7 +253,7 @@ function gate(onRestart) {
 /* ---------- 2D fallback: same captions over a still background ---------- */
 function slides() {
   document.body.style.background = "linear-gradient(160deg,#2a2a2f,#0e0e10)";
-  gate();
+  if (!started) gate();  // a 3D failure mid-play continues here from the same point, no second 재생
   let prev = performance.now();
   const loop = now => { tickUI(Math.min(.1, (now - prev) / 1000)); prev = now; requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
@@ -451,7 +451,9 @@ async function three() {
   }
 
   // miniature lens: sharp band in the middle, soft top and bottom, light vignette. Turned off if the phone can't keep up.
-  const rt = new THREE.WebGLRenderTarget(1, 1, {type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 ? 4 : 0});
+  // half-float keeps night gradients smooth; phones without float colour buffers get 8-bit (drawing into an unsupported one is a black screen)
+  const hf = renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float");
+  const rt = new THREE.WebGLRenderTarget(1, 1, {type: hf ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: renderer.capabilities.isWebGL2 ? 4 : 0});
   const postMat = new THREE.ShaderMaterial({uniforms: {tDiffuse: {value: rt.texture}, uPx: {value: new THREE.Vector2()}}, depthTest: false, depthWrite: false,
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
     fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uPx; varying vec2 vUv;
@@ -475,7 +477,9 @@ async function three() {
   gate(restart);
   const dummy = new THREE.Object3D();
   const fogFit = R => { scene.fog.near = R * 1.8; scene.fog.far = R * 7 + 10; };
-  renderer.setAnimationLoop(() => {
+  renderer.setAnimationLoop(() => { try { frame(); } catch (e) {
+    renderer.setAnimationLoop(null); console.warn("3D 중단, 슬라이드로 이어서", e); renderer.domElement.remove(); slides(); } });
+  function frame() {
     const now = performance.now(), dt = Math.min(.1, Math.max(0, (now - prev) / 1000)); prev = now; clock += dt;  // own clock: the loop's time argument was not always a number here
     const seg = tickUI(dt); let hour = 10;
     if (seg.s.k === "intro") {
@@ -544,11 +548,13 @@ async function three() {
     walkers.instanceMatrix.needsUpdate = true;
     clouds.children.forEach((c, i) => { c.position.x += dt * (.2 + i % 3 * .1); if (c.position.x > 26) c.position.x = -26; });
     // performance guard: after ~90 frames of playback, drop the lens and resolution if under 30 fps
-    if (started && usePost && !forceHQ && perf.n < 90) { perf.n++; perf.sum += dt;
-      if (perf.n === 90 && perf.sum / 90 > 1 / 30) { usePost = false; renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight); } }
+    // step 1 (under 30 fps): lens off, 1.5x resolution; step 2 (still under 24 fps): shadows off, 1x
+    if (started && !forceHQ && perf.n < 180 && !paused) { perf.n++; perf.sum += dt;
+      if (perf.n === 90) { if (perf.sum / 90 > 1 / 30) { usePost = false; renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight); } else perf.n = 180; perf.sum = 0; }
+      else if (perf.n === 180 && perf.sum / 90 > 1 / 24) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight); } }
     if (usePost) { renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
     else renderer.render(scene, camera);
-  });
+  }
   window.__post = () => usePost;  // read by the browser test
   return true;
 }
