@@ -1,0 +1,526 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0e10"><meta name="robots" content="noindex">
+<title>도쿄, 둘이서 · 예고편</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<!-- three.module.min.js imports "./three.core.js"; the second entry swaps that for the minified copy (~200 KB gzip in all) -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js"}}</script>
+<style>
+/* Trailer: a paper diorama of the trip. The 3D scene carries all colour; the chrome stays white text on a dark scrim. */
+:root{--ink:#18181b;--paper:#fbfbfc;--accent:#ea580c;--f:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#0e0e10;color:#fff;font-family:var(--f);overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.ui{position:fixed;inset:0;pointer-events:none}
+.bars{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;gap:4px}
+.bars i{flex:1;height:3px;border-radius:2px;background:#ffffff40;overflow:hidden}.bars i b{display:block;height:100%;width:0;background:#fff}
+.x{pointer-events:auto;position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 20px);width:44px;height:44px;border:0;border-radius:50%;background:#0006;color:#fff;font:400 22px/1 var(--f);cursor:pointer}
+.scrim{position:absolute;left:0;right:0;bottom:0;height:58%;background:linear-gradient(to top,#000000c0,#00000070 45%,#0000)}
+.cap{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);max-width:560px}
+.cap .k{font-size:14px;font-weight:500;color:#ffffffb0;margin:0 0 2px}
+.cap h1{font-size:40px;line-height:1.1;font-weight:600;margin:0 0 14px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.cap h1 small{font-size:20px;font-weight:500;margin-left:8px;color:#ffffffc0}
+.cap ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.cap li{display:flex;gap:12px;font-size:15px;line-height:1.35;opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s,color .3s;color:#ffffffa8}
+.cap li.on{opacity:1;transform:none}.cap li.now{color:#fff;font-weight:600}
+.cap li span{flex:none;width:44px;font-variant-numeric:tabular-nums;color:#ffffff90;font-weight:500}.cap li.now span{color:#fff}
+.title{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;transition:opacity .8s}
+.title h1{font-size:46px;font-weight:600;margin:0;letter-spacing:-.02em;color:var(--ink)}
+.title p{font-size:16px;margin:10px 0 0;color:#3f3f46}
+.end{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;pointer-events:auto;background:radial-gradient(ellipse at 50% 55%,#0000,#0008 70%)}
+.end .dd{font-size:96px;font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.end .dd em{font-style:normal;color:var(--accent)}
+.end p{font-size:16px;line-height:1.5;margin:14px auto 26px;max-width:22em;color:#ffffffd8}
+.end .row{display:flex;gap:10px;justify-content:center}
+.btn{font:600 15px/1 var(--f);padding:14px 18px;border-radius:12px;border:1px solid #ffffff50;background:#0005;color:#fff;cursor:pointer;text-decoration:none}
+.btn.pri{background:#fff;color:var(--ink);border-color:#fff}
+.btn:focus-visible,.x:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hint{position:absolute;left:0;right:56px;top:calc(env(safe-area-inset-top,0px) + 24px);text-align:center;font-size:12px;color:#52525b;transition:opacity 1s}
+.load{position:fixed;inset:0;display:grid;place-content:center;font-size:14px;color:#ffffff90;transition:opacity .6s}
+.load.gate{place-content:end center;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16vh);text-align:center;color:#3f3f46;z-index:2;pointer-events:none}
+.play{pointer-events:auto;font:600 17px/1 var(--f);padding:16px 30px;border-radius:999px;border:0;background:var(--ink);color:#fff;cursor:pointer;min-height:52px}
+.play:focus-visible,.snd:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.load.gate p{margin:12px 0 0;font-size:13px}
+.snd{pointer-events:auto;position:absolute;right:58px;top:calc(env(safe-area-inset-top,0px) + 20px);width:44px;height:44px;border:0;border-radius:50%;background:#0006;color:#fff;cursor:pointer;display:grid;place-items:center}
+.snd svg{width:20px;height:20px}.snd .off{display:none}.snd[aria-pressed=false] .on{display:none}.snd[aria-pressed=false] .off{display:block}
+.who{display:flex;gap:14px;justify-content:center;margin-top:14px;font-size:14px;color:#3f3f46}
+.who i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}.who .j{background:var(--ink)}.who .r{background:var(--accent)}
+.cap.fade{transition:opacity .5s;opacity:0}
+@media (min-width:700px){.cap h1{font-size:52px}.cap li{font-size:16px}}
+</style></head><body>
+<div class="load" id="load">종이를 접는 중…</div>
+<div class="ui" id="ui" hidden>
+  <div class="scrim"></div>
+  <div class="bars" id="bars"></div>
+  <div class="title" id="title"><div><h1>도쿄, 둘이서</h1><p>2027년 1월 15일부터 4박 5일</p><div class="who"><span><i class="j"></i>재하</span><span><i class="r"></i>이룸</span></div></div></div>
+  <div class="cap" id="cap" aria-live="polite"></div>
+  <div class="hint" id="hint">왼쪽·오른쪽을 눌러 넘기기 · 꾹 누르면 멈춤</div>
+  <div class="end" id="end" hidden></div>
+  <button type="button" class="snd" id="snd" aria-pressed="true" aria-label="소리"><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg></button>
+  <button type="button" class="x" id="x" aria-label="닫기">×</button>
+</div>
+<script type="module">
+// Reads the same trip the Tokyo app shows: its local copy ("cache") first, else the shared rows with this phone's trip key.
+// Nothing here writes anywhere. Without WebGL, or when the phone asks for less motion, the same story plays as plain slides.
+const CFG = {"url":"https://ovibsxqkupwjcuhteodi.supabase.co","anonKey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92aWJzeHFrdXB3amN1aHRlb2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3Nzc2MzcsImV4cCI6MjExMTM1MzYzN30.SmN6s9BSp6y4pRPwQZiQMZbO8NxUE83I2BX7KnmCZCQ"};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const DAYS = ["2027-01-15", "2027-01-16", "2027-01-17", "2027-01-18", "2027-01-19"];
+const DOW = "일월화수목금토";
+const APP = "tokyo.html#home";
+
+async function loadTrip() {
+  let c = null; try { c = JSON.parse(localStorage.getItem("cache")); } catch (e) {}
+  if (c && Array.isArray(c.plan) && c.plan.length) return c;
+  let key = null; try { key = localStorage.getItem("tripKey"); } catch (e) {}
+  if (!key || !CFG) return null;
+  try {
+    const r = await fetch(CFG.url.replace(/\/$/, "") + "/rest/v1/docs?select=col,id,data&col=in.(plan,places,meta)", {headers: {apikey: CFG.anonKey, authorization: "Bearer " + CFG.anonKey, "x-trip": key}});
+    if (!r.ok) return null;
+    const o = {plan: [], places: [], meta: {}};
+    (await r.json()).forEach(x => { if (x.col === "meta") o.meta = x.data; else o[x.col].push({id: x.id, ...x.data}); });
+    return o;
+  } catch (e) { return null; }
+}
+
+/* ---------- map: 1 unit = 1 km around Ginza; past 14 km distances shrink so Fuji and Narita fit on the table ---------- */
+const C0 = [35.675, 139.77];
+function proj(lat, lng) {
+  let x = (lng - C0[1]) * Math.cos(C0[0] * Math.PI / 180) * 111.32, z = -(lat - C0[0]) * 110.57;
+  const d = Math.hypot(x, z); if (d > 14) { const s = (14 + (d - 14) * 0.15) / d; x *= s; z *= s; }
+  return [x, z];
+}
+const LM = {tower: [35.6586, 139.7454], skytree: [35.7101, 139.8107], scramble: [35.6585, 139.7024], crossing: [35.6595, 139.7005], gate: [35.7111, 139.7964], pagoda: [35.7146, 139.7958],
+  hp: [35.7379, 139.6466], teamlab: [35.6491, 139.7898], fuji: [35.3606, 138.7274], fujiq: [35.4867, 138.7797], narita: [35.772, 140.3929]};
+
+/* ---------- the story: one chapter per day, stops = the day's places that have a pin ---------- */
+const hm = t => /^\d\d:\d\d/.test(t || "") ? +t.slice(0, 2) + +t.slice(3, 5) / 60 : null;
+const quiet = t => /숙소|쉬기|체크인|체크아웃|짐 찾|짐 맡|합류/.test(t);  // logistics: kept out of the captions and the camera path
+const short = t => t.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+function buildStory(trip) {
+  const P = new Map(((trip && trip.places) || []).map(p => [p.id, p])), hotel = trip && trip.meta && trip.meta.hotelId;
+  return DAYS.map((d, n) => {
+    const items = ((trip && trip.plan) || []).filter(i => i.day === d).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
+    const stops = [];
+    for (const i of items) {
+      const p = P.get(i.placeId);
+      let ll = p && p.lat != null && p.id !== hotel && !quiet(i.title) ? [p.lat, p.lng] : null;
+      if (!ll && /나리타 출발|ZE\d/.test(i.title)) ll = LM.narita;
+      if (!ll && /후지큐 하이랜드/.test(i.title)) ll = LM.fujiq;
+      if (ll) { const v = proj(...ll); if (!stops.length || Math.hypot(stops.at(-1).v[0] - v[0], stops.at(-1).v[1] - v[1]) > .05) stops.push({i, v}); }
+    }
+    if (!stops.length) stops.push({i: null, v: proj(...[LM.scramble, LM.gate, LM.hp, LM.fujiq, LM.narita][n])});
+    const show = items.filter(i => i.time && (!quiet(i.title) || /나리타 도착/.test(i.title))).slice(0, 5);
+    // the day 이룸 lands: 재하 waits at the hotel, she comes in from Narita (plan row "이룸 나리타 도착, 합류")
+    const hp = P.get(hotel), meet = hp && hp.lat != null && items.some(i => /나리타 도착|합류/.test(i.title) && /이룸/.test(i.title)) ? proj(hp.lat, hp.lng) : null;
+    const t0 = hm(stops[0].i && stops[0].i.time) ?? 10, t1 = hm(stops.at(-1).i && stops.at(-1).i.time) ?? t0 + 6;
+    return {d, n, items, show, stops, t0, t1: Math.max(t1, t0 + .5), meet};
+  });
+}
+const dateParts = d => { const t = new Date(d + "T00:00:00"); return {m: t.getMonth() + 1, day: t.getDate(), w: DOW[t.getDay()]}; };
+function endCopy(story) {
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const left = Math.round((new Date(2027, 0, 15) - t0) / 864e5);
+  const first = story[0].show[0];
+  const line = first ? `1월 15일 금요일 ${esc(first.time)}, ${esc(short(first.title))}부터 시작해요` : "1월 15일 금요일에 시작해요";
+  if (left > 0) return {big: `D-<em>${left}</em>`, line};
+  if (left > -5) return {big: "여행 중", line: "오늘 일정은 앱에서"};
+  return {big: "다녀왔어요", line: "도쿄 4박 5일"};
+}
+
+/* ---------- sound: an original music-box tune in D pentatonic, played by WebAudio ---------- */
+const Sound = (() => {
+  let ac = null, out = null, on = true, timer = 0, next = 0, step = 0;
+  const E8 = 60 / 92 / 2, hz = n => 440 * Math.pow(2, (n - 69) / 12);
+  const MEL = [69,0,66,69,71,0,74,0, 71,0,69,66,69,0,0,0, 64,66,69,0,66,0,64,0, 62,0,0,0,0,0,0,0,
+               69,0,66,69,71,0,74,76, 78,0,76,74,71,0,74,0, 71,69,66,0,69,0,71,0, 74,0,0,0,0,0,0,0];
+  const BASS = [50, 47, 43, 45, 50, 47, 45, 50];
+  function bell(t, n, v = .16, d = 1.8) {
+    for (const [mul, g, dd] of [[1, v, d], [4.01, v * .22, d * .25], [2, v * .3, d * .5]]) {
+      const o = ac.createOscillator(), e = ac.createGain(); o.type = "sine"; o.frequency.value = hz(n) * mul;
+      e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + .006); e.gain.exponentialRampToValueAtTime(.0001, t + dd);
+      o.connect(e).connect(out); o.start(t); o.stop(t + dd + .05); }
+  }
+  function tick() {
+    while (next < ac.currentTime + .25) {
+      const i = step % MEL.length; if (MEL[i]) bell(next, MEL[i]);
+      if (i % 8 === 0) bell(next, BASS[i / 8], .1, 2.6); if (i % 8 === 4) bell(next, BASS[(i - 4) / 8] + 7, .06, 1.6);
+      next += E8; step++; }
+  }
+  const ready = () => { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return false; ac = new A(); out = ac.createGain(); out.gain.value = on ? .55 : 0; out.connect(ac.destination); } return true; };
+  return {
+    start() { if (!ready()) return; ac.resume(); clearInterval(timer); step = 0; next = ac.currentTime + .15; timer = setInterval(tick, 60); },
+    pause(p) { if (ac) p ? ac.suspend() : ac.resume(); },
+    chime(two) { if (!ac || ac.state !== "running") return; const t = ac.currentTime + .02; bell(t, 86, .07, 1.2); if (two) bell(t + .12, 90, .07, 1.4); },
+    end() { if (!ac) return; clearInterval(timer); const t = ac.currentTime + .05; [62, 66, 69, 74, 78].forEach((n, k) => bell(t + k * .09, n, .12, 3)); },
+    toggle() { on = !on; if (out) out.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, .05); return on; },
+  };
+})();
+
+/* ---------- timeline: intro, five days, outro ---------- */
+const INTRO = 4.5, DAY = 7.5;
+const SEG = [{k: "intro", len: INTRO}, ...DAYS.map((d, n) => ({k: "day", n, len: DAY})), {k: "outro", len: 4}];
+const T_END = SEG.reduce((s, x) => s + x.len, 0);
+const segAt = t => { let a = 0; for (let i = 0; i < SEG.length; i++) { if (t < a + SEG[i].len || i === SEG.length - 1) return {i, s: SEG[i], u: Math.min(1, Math.max(0, (t - a) / SEG[i].len)), a}; a += SEG[i].len; } };
+const segStart = i => SEG.slice(0, i).reduce((s, x) => s + x.len, 0);
+const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+
+/* ---------- overlay ---------- */
+let story = [], lastCap = -1, lastNow = -1;
+function drawBars(t) {
+  const bars = $("#bars"); if (!bars.children.length) bars.innerHTML = SEG.map(() => "<i><b></b></i>").join("");
+  [...bars.children].forEach((el, i) => { const a = segStart(i); el.firstChild.style.width = Math.round(Math.min(1, Math.max(0, (t - a) / SEG[i].len)) * 100) + "%"; });
+}
+function drawCap(seg, u) {
+  const cap = $("#cap");
+  if (seg.s.k !== "day") { if (lastCap !== -1) { cap.innerHTML = ""; lastCap = -1; } return; }
+  const ch = story[seg.s.n];
+  if (lastCap !== seg.s.n) {
+    lastCap = seg.s.n; lastNow = -1; const p = dateParts(ch.d);
+    cap.innerHTML = `<p class="k">${ch.n + 1}일째</p><h1>${p.m}.${p.day}<small>${p.w}요일</small></h1><ol>${ch.show.map(i => `<li><span>${esc(i.time)}</span>${esc(short(i.title))}</li>`).join("") || `<li class="on">아직 일정이 없어요</li>`}</ol>`;
+  }
+  const lis = [...cap.querySelectorAll("li")], n = lis.length;
+  lis.forEach((li, k) => li.classList.toggle("on", u > .06 + k * .07));
+  // the line the camera is over: follow the clock of the day
+  // same clock as the 3D: on the arrival day the first 40% is 16:00-16:30 at the hotel
+  const clock = ch.meet ? (u < .4 ? 16 + .5 * u / .4 : 16.5 + (ch.t1 - 16.5) * ease(Math.min(1, (u - .4) / .52))) : ch.t0 + (ch.t1 - ch.t0) * ease(Math.min(1, u / .92));
+  let now = -1; ch.show.forEach((i, k) => { if (hm(i.time) <= clock + .01) now = k; });
+  if (now !== lastNow) { if (lastNow !== -1 || now > 0) Sound.chime(); lastNow = now; lis.forEach((li, k) => li.classList.toggle("now", k === now)); }
+}
+function showEnd() {
+  const e = endCopy(story), end = $("#end");
+  end.innerHTML = `<div><div class="dd">${e.big}</div><p>${e.line}</p><div class="row"><button type="button" class="btn" id="again">다시 보기</button><a class="btn pri" href="${APP}">앱으로</a></div></div>`;
+  end.hidden = false; $("#again").focus({preventScroll: true}); Sound.end();
+}
+
+/* ---------- playback: tap right = next, tap left = back, hold = pause ---------- */
+let T = 0, paused = true, ended = false, holdTimer = 0, held = false, started = false, wasPaused = true;
+function jump(i) { T = segStart(Math.max(0, Math.min(SEG.length - 1, i))) + .001; ended = false; $("#end").hidden = true; lastCap = -2; }
+function bindControls(onRestart) {
+  const ui = $("#ui");
+  ui.style.pointerEvents = "auto";
+  ui.addEventListener("pointerdown", e => { if (e.target.closest("button,a,.end")) return; held = false; holdTimer = setTimeout(() => { held = paused = true; }, 260); });
+  ui.addEventListener("pointerup", e => { if (e.target.closest("button,a,.end")) return; clearTimeout(holdTimer);
+    if (held) { paused = held = false; return; }
+    const seg = segAt(T); jump(e.clientX < innerWidth / 3 ? (seg.u < .15 ? seg.i - 1 : seg.i) : seg.i + 1); $("#hint").style.opacity = 0; });
+  ui.addEventListener("pointercancel", () => { clearTimeout(holdTimer); paused = held = false; });
+  addEventListener("keydown", e => { if (e.key === "Escape") location.href = APP; else if (e.key === "ArrowRight") jump(segAt(T).i + 1); else if (e.key === "ArrowLeft") jump(segAt(T).i - 1); else if (e.key === " ") { paused = !paused; e.preventDefault(); } });
+  $("#x").addEventListener("click", () => { if (started) location.href = APP; });
+  $("#end").addEventListener("click", e => { if (e.target.id === "again") { onRestart && onRestart(); jump(0); Sound.start(); } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { paused = true; Sound.pause(true); } else if (!held) paused = false; });
+}
+function tickUI(dt) {
+  if (!paused && !ended) T = Math.min(T_END, T + dt);
+  if (started && paused !== wasPaused) { wasPaused = paused; if (!ended) Sound.pause(paused); }
+  const seg = segAt(T);
+  drawBars(T); drawCap(seg, seg.u);
+  $("#title").style.opacity = seg.s.k === "intro" ? (seg.u < .8 ? 1 : 1 - (seg.u - .8) / .2) : 0;
+  if (T >= T_END && !ended) { ended = true; showEnd(); }
+  return seg;
+}
+
+// the first screen: title + play button over the scene; the tap that starts also unlocks audio on phones
+function gate(onRestart) {
+  const g = $("#load"); g.className = "load gate"; g.style.opacity = 1;
+  g.innerHTML = `<div><button type="button" class="play" id="play">재생</button><p>45초 · 소리가 나요</p></div>`;
+  $("#ui").hidden = false;
+  const go = () => { if (started) return; started = true; Sound.start(); paused = wasPaused = false; g.style.opacity = 0; setTimeout(() => g.remove(), 650); bindControls(onRestart); };
+  $("#play").addEventListener("click", go); $("#play").focus({preventScroll: true});
+  $("#snd").addEventListener("click", e => { e.currentTarget.setAttribute("aria-pressed", String(Sound.toggle())); });  // works before 재생 too
+  $("#x").addEventListener("click", () => { if (!started) location.href = APP; });
+  addEventListener("keydown", e => { if (!started && e.key === "Escape") location.href = APP; });
+}
+
+/* ---------- 2D fallback: same captions over a still background ---------- */
+function slides() {
+  document.body.style.background = "linear-gradient(160deg,#2a2a2f,#0e0e10)";
+  gate();
+  let prev = performance.now();
+  const loop = now => { tickUI(Math.min(.1, (now - prev) / 1000)); prev = now; requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+
+/* ---------- 3D ---------- */
+async function three() {
+  const THREE = await import("three");
+  const rnd = (s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; })(20270115);
+  const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: "high-performance"});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;  // PCFSoft was removed in r18x
+  document.body.prepend(renderer.domElement);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .05, 400);
+  scene.fog = new THREE.Fog(0xe9e9ee, 18, 70);
+  addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+  // paper grain, shared by the table and the water
+  const grain = (() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), im = g.createImageData(256, 256);
+    for (let i = 0; i < im.data.length; i += 4) { const v = 238 + rnd() * 17; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+    g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 20); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  // lit windows for the night: emissive only, so daytime boxes stay plain paper
+  const windows = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, 64, 64);
+    for (let y = 2; y < 64; y += 6) for (let x = 2; x < 64; x += 5) if (rnd() < .38) { g.fillStyle = rnd() < .8 ? "#ffd9a0" : "#fff3dc"; g.fillRect(x, y, 2, 3); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; return t; })();
+
+  const mat = (color, o = {}) => new THREE.MeshStandardMaterial({color, roughness: .92, metalness: 0, flatShading: true, ...o});
+  const M = {table: mat(0xffffff, {map: grain}), water: mat(0xd7dae2, {map: grain}), ink: mat(0x18181b), white: mat(0xf7f7f8), light: mat(0xe4e4e7), mid: mat(0xb9b9c0), dark: mat(0x6b6b73),
+    accent: mat(0xea580c, {emissive: 0xea580c, emissiveIntensity: 0}), snow: mat(0xffffff), slope: mat(0xa9adb8), flag: mat(0xffffff, {side: THREE.DoubleSide})};
+  const add = (geo, m, x, y, z, parent = scene, shadow = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = shadow; o.receiveShadow = true; parent.add(o); return o; };
+  const at = k => proj(...LM[k]);
+
+  // table, bay and river
+  const table = add(new THREE.PlaneGeometry(140, 100), M.table, -6, 0, 2, scene, false); table.rotation.x = -Math.PI / 2;
+  const BAY = [[35.66, 139.778], [35.645, 139.795], [35.64, 139.86], [35.676, 139.94], [35.68, 140.02], [35.6, 140.11], [35.36, 139.96], [35.3, 139.75], [35.45, 139.66], [35.53, 139.74], [35.6, 139.745], [35.63, 139.755]].map(p => proj(...p));
+  const bayShape = new THREE.Shape(BAY.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const bay = add(new THREE.ShapeGeometry(bayShape), M.water, 0, .004, 0, scene, false); bay.rotation.x = -Math.PI / 2;
+  const inBay = (x, z) => { let ins = false; for (let i = 0, j = BAY.length - 1; i < BAY.length; j = i++) { const [xi, zi] = BAY[i], [xj, zj] = BAY[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) ins = !ins; } return ins; };
+  const SUMIDA = [[35.775, 139.81], [35.745, 139.8], [35.716, 139.8], [35.7, 139.792], [35.685, 139.788], [35.67, 139.783], [35.66, 139.778]].map(p => { const [x, z] = proj(...p); return new THREE.Vector3(x, 0, z); });
+  const riverCurve = new THREE.CatmullRomCurve3(SUMIDA);
+  const river = add(new THREE.TubeGeometry(riverCurve, 80, .12, 6), M.water, 0, .006, 0, scene, false); river.scale.y = .03;
+  const nearRiver = (x, z) => SUMIDA.some((v, i) => i && distSeg(x, z, SUMIDA[i - 1], v) < .22);
+  function distSeg(x, z, a, b) { const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a.x - t * dx, z - a.z - t * dz); }
+
+  // the city: paper boxes, taller around the business districts
+  const HUBS = [[35.69, 139.70, 1.3], [35.658, 139.702, 1], [35.681, 139.766, 1.2], [35.671, 139.765, .7], [35.729, 139.711, .7], [35.628, 139.739, .6], [35.665, 139.73, .6]].map(([a, b, h]) => [...proj(a, b), h]);
+  const keep = [at("tower"), at("skytree"), at("scramble"), at("gate"), at("pagoda"), at("crossing"), at("teamlab"), at("hp")];
+  const spots = [];
+  for (let x = -15; x <= 15; x += .3) for (let z = -11; z <= 10; z += .3) {
+    const jx = x + (rnd() - .5) * .14, jz = z + (rnd() - .5) * .14;
+    if (inBay(jx, jz) || nearRiver(jx, jz) || keep.some(([kx, kz]) => Math.hypot(kx - jx, kz - jz) < .45)) continue;
+    const d0 = Math.hypot(jx, jz), dens = .9 - d0 / 18; if (rnd() > dens) continue;
+    let h = .05 + rnd() * .1; for (const [hx, hz, k] of HUBS) h += k * .75 * Math.exp(-((hx - jx) ** 2 + (hz - jz) ** 2) / .9) * (.4 + rnd() * .9);
+    spots.push([jx, jz, h]);
+  }
+  for (let k = 0; k < 2600; k++) {
+    const a = rnd() * 6.28, r = 14 + Math.pow(rnd(), 1.6) * 16, x = Math.cos(a) * r * 1.25, z = Math.sin(a) * r * .7;
+    if (inBay(x, z) || z > 9 || rnd() > .75) continue; spots.push([x, z, .03 + rnd() * .06]); }
+  const box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, .5, 0);
+  const cityMat = mat(0xffffff, {emissive: 0xffffff, emissiveMap: windows, emissiveIntensity: 0});
+  const POP = {uFocus: {value: new THREE.Vector3()}, uR: {value: 0}};
+  const popify = m => { m.customProgramCacheKey = () => "pop"; m.onBeforeCompile = sh => { Object.assign(sh.uniforms, POP);
+    sh.vertexShader = "uniform vec3 uFocus; uniform float uR;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+    #ifdef USE_INSTANCING
+    { float d = distance(vec2(instanceMatrix[3][0], instanceMatrix[3][2]), uFocus.xz);
+      float t = clamp((uR - d) / max(.5, uR * .35), 0., 1.) - 1.;
+      transformed.y *= mix(.03, 1., 1. + 2.70158 * t * t * t + 1.70158 * t * t); }
+    #endif`); }; return m; };
+  popify(cityMat);
+  const city = new THREE.InstancedMesh(box, cityMat, spots.length); city.castShadow = city.receiveShadow = true;
+  city.customDepthMaterial = popify(new THREE.MeshDepthMaterial({depthPacking: THREE.RGBADepthPacking}));
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
+  spots.forEach(([x, z, h], i) => { const w = .12 + rnd() * .13, dd = .12 + rnd() * .13;
+    m4.compose(new THREE.Vector3(x, 0, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (rnd() - .5) * .25), new THREE.Vector3(w, h, dd)); city.setMatrixAt(i, m4);
+    const g = .80 + rnd() * .14 - Math.min(.12, h * .08); city.setColorAt(i, col.setRGB(g, g, g * 1.01)); });
+  scene.add(city);
+
+  // landmarks
+  { const [x, z] = at("tower"), g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);  // Tokyo Tower: the one orange thing
+    add(new THREE.CylinderGeometry(.05, .2, .62, 4), M.accent, 0, .31, 0, g).rotation.y = Math.PI / 4;
+    add(new THREE.BoxGeometry(.16, .05, .16), M.white, 0, .64, 0, g);
+    add(new THREE.CylinderGeometry(.012, .055, .55, 4), M.accent, 0, .94, 0, g).rotation.y = Math.PI / 4;
+    add(new THREE.BoxGeometry(.07, .03, .07), M.white, 0, 1.02, 0, g);
+    add(new THREE.CylinderGeometry(.004, .008, .22, 4), M.white, 0, 1.32, 0, g); }
+  { const [x, z] = at("skytree"), g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+    add(new THREE.CylinderGeometry(.03, .11, 1.9, 6), M.white, 0, .95, 0, g);
+    add(new THREE.CylinderGeometry(.11, .11, .06, 12), M.light, 0, 1.2, 0, g); add(new THREE.CylinderGeometry(.08, .08, .04, 12), M.light, 0, 1.5, 0, g);
+    add(new THREE.CylinderGeometry(.006, .015, .35, 6), M.white, 0, 2.07, 0, g); }
+  { const [x, z] = at("scramble"); add(new THREE.BoxGeometry(.22, .95, .22), M.light, x, .475, z); add(new THREE.BoxGeometry(.16, .12, .16), M.white, x, 1.01, z); }
+  { const [x, z] = at("crossing"); for (let k = -3; k <= 3; k++) for (const r of [Math.PI / 4, -Math.PI / 4]) { const s = add(new THREE.BoxGeometry(.32, .004, .018), M.white, x, .006, z, scene, false); s.rotation.y = r; s.translateZ(k * .04); }
+    // tiny people crossing, animated below
+    var walkers = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.006, .012, 2, 4), M.ink, 40); walkers.position.set(x, .014, z); scene.add(walkers); }
+  { const [x, z] = at("gate"), g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = .1; scene.add(g);  // Kaminarimon, scaled up so it reads
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(.03, .14, .03), M.dark, s * .09, .07, 0, g);
+    const roof = add(new THREE.CylinderGeometry(.08, .15, .06, 4, 1), M.ink, 0, .17, 0, g); roof.rotation.y = Math.PI / 4; roof.scale.set(1.3, 1, .55);
+    add(new THREE.CylinderGeometry(.035, .035, .07, 10), M.dark, 0, .09, 0, g); }
+  { const [x, z] = at("pagoda"), g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);  // five-storey pagoda
+    for (let k = 0; k < 5; k++) { add(new THREE.BoxGeometry(.06 - k * .006, .05, .06 - k * .006), M.white, 0, .025 + k * .06, 0, g); const r = add(new THREE.CylinderGeometry(.02, .065 - k * .006, .02, 4), M.ink, 0, .06 + k * .06, 0, g); r.rotation.y = Math.PI / 4; }
+    add(new THREE.CylinderGeometry(.003, .003, .12, 4), M.ink, 0, .36, 0, g); }
+  { const [x, z] = at("hp"), g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);  // a castle
+    add(new THREE.BoxGeometry(.4, .24, .26), M.light, 0, .12, 0, g); add(new THREE.BoxGeometry(.18, .44, .14), M.white, 0, .22, 0, g);
+    for (const [dx, dz, h] of [[-.2, -.13, .42], [.2, -.13, .36], [-.2, .13, .3], [.2, .13, .48], [0, 0, .62]]) { add(new THREE.CylinderGeometry(.04, .04, h, 8), M.white, dx, h / 2, dz, g); add(new THREE.ConeGeometry(.055, .14, 8), M.dark, dx, h + .07, dz, g); } }
+  { const [x, z] = at("teamlab"); add(new THREE.SphereGeometry(.14, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), M.white, x, 0, z); }
+
+  // Mount Fuji, foothills, Fuji-Q coaster
+  const FQ = at("fujiq"), FR = at("fuji"), fd = Math.hypot(FR[0] - FQ[0], FR[1] - FQ[1]);
+  const FUJI = [FQ[0] + (FR[0] - FQ[0]) / fd * 6.5, FQ[1] + (FR[1] - FQ[1]) / fd * 6.5];  // real gap shrinks to ~3.5 under the projection
+  { const [x, z] = FUJI, cone = new THREE.ConeGeometry(4.6, 3.3, 11, 3, true), p = cone.attributes.position;
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < 1.6) { p.setX(i, p.getX(i) * (.94 + rnd() * .12)); p.setZ(i, p.getZ(i) * (.94 + rnd() * .12)); } }
+    cone.computeVertexNormals(); add(cone, M.slope, x, 1.65, z);
+    const cap = new THREE.ConeGeometry(1.45, 1.05, 11, 1, true); add(cap, M.snow, x, 2.79, z);
+    for (let k = 0; k < 14; k++) { const a = rnd() * 6.28, r = 5 + rnd() * 6, h = .4 + rnd() * .9, hx = x + Math.cos(a) * r, hz = z + Math.sin(a) * r;
+      if (Math.hypot(hx - FQ[0], hz - FQ[1]) > 3.2) add(new THREE.ConeGeometry(1 + rnd() * 1.4, h, 6), M.mid, hx, h / 2, hz); } }
+  const fq = at("fujiq");
+  const coasterCurve = new THREE.CatmullRomCurve3([[0, .05, 0], [.5, .55, -.1], [.9, .1, .1], [1.1, .35, .5], [.6, .08, .7], [.1, .4, .6], [-.3, .06, .3]].map(([a, b, c]) => new THREE.Vector3(fq[0] + (a - .4) * 1.6, b * 1.6, fq[1] + (c - .3) * 1.6)), true);
+  { const g = new THREE.Group(); g.position.set(fq[0] + 1.3, .42, fq[1] - .7); g.rotation.y = .6; scene.add(g);  // Ferris wheel
+    add(new THREE.TorusGeometry(.36, .012, 5, 28), M.ink, 0, 0, 0, g); for (let k = 0; k < 8; k++) add(new THREE.BoxGeometry(.006, .72, .006), M.ink, 0, 0, 0, g).rotation.z = k * Math.PI / 8;
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(.012, .45, .012), M.ink, s * .12, -.2, 0, g).rotation.z = s * .3; }
+  for (let k = 0; k < 7; k++) add(new THREE.BoxGeometry(.12 + rnd() * .14, .05 + rnd() * .08, .1 + rnd() * .1), M.light, fq[0] - .6 + rnd() * 2.2, .04, fq[1] + .6 + rnd() * .6);
+  add(new THREE.TubeGeometry(coasterCurve, 140, .014, 5, true), M.ink, 0, 0, 0);
+  const cart = add(new THREE.BoxGeometry(.07, .035, .035), M.white, 0, 0, 0);
+  const RIDE = coasterCurve.getSpacedPoints(400);  // sampled once: getPointAt on this closed curve threw at some u (three r187)
+
+  // Narita: runway and the plane home
+  const nr = at("narita");
+  add(new THREE.BoxGeometry(2.2, .01, .14), M.dark, nr[0], .005, nr[1], scene, false).rotation.y = -.35;
+  const plane = new THREE.Group(); scene.add(plane);
+  const pm = mat(0xffffff, {emissive: 0xffffff, emissiveIntensity: .35});
+  add(new THREE.CapsuleGeometry(.035, .26, 3, 8), pm, 0, 0, 0, plane).rotation.z = Math.PI / 2;
+  add(new THREE.BoxGeometry(.08, .006, .36), pm, 0, 0, 0, plane); add(new THREE.BoxGeometry(.04, .07, .006), M.ink, -.15, .04, 0, plane);
+  plane.position.set(nr[0] - .8, .02, nr[1] + .28); plane.rotation.y = -.35;
+  const planeFrom = plane.position.clone();
+
+  // 재하 and 이룸: two paper pawns that walk each day's line
+  const pawn = m => { const g = new THREE.Group(); add(new THREE.CylinderGeometry(.024, .04, .1, 10), m, 0, .05, 0, g); add(new THREE.SphereGeometry(.03, 12, 8), m, 0, .13, 0, g); g.visible = false; scene.add(g); return g; };
+  const JM = mat(0x27272a, {emissive: 0xa1a1aa, emissiveIntensity: 0}), RM = mat(0xea580c, {emissive: 0xea580c, emissiveIntensity: .25});
+  const jae = pawn(JM), irum = pawn(RM), tJ = new THREE.Vector3(), tR = new THREE.Vector3(), side = new THREE.Vector3();
+  let pawnSeg = -1, met = false;
+
+  // clouds for the opening descent
+  const clouds = new THREE.Group(); scene.add(clouds);
+  for (let k = 0; k < 26; k++) { const c = new THREE.Group(); for (let j = 0; j < 4; j++) add(new THREE.IcosahedronGeometry(.8 + rnd() * 1.1, 0), M.snow, (rnd() - .5) * 3, (rnd() - .5) * .6, (rnd() - .5) * 2, c, false);
+    c.position.set((rnd() - .5) * 50, 16 + rnd() * 6, (rnd() - .5) * 36); clouds.add(c); }
+
+  // one flag per pinned stop, numbered by day; a day's flags stand up when its chapter starts
+  const flagTex = n => { const c = document.createElement("canvas"); c.width = 96; c.height = 64; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 96, 64); g.fillStyle = "#18181b"; g.font = "600 40px 'IBM Plex Sans KR', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(n), 48, 35); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const chapters = story.map(ch => {
+    const fm = mat(0xffffff, {map: flagTex(ch.n + 1), side: THREE.DoubleSide});
+    const flags = ch.stops.filter(s => s.i).map(s => { const g = new THREE.Group(); g.position.set(s.v[0], 0, s.v[1]); scene.add(g);
+      add(new THREE.CylinderGeometry(.004, .004, .34, 4), M.ink, 0, .17, 0, g); add(new THREE.PlaneGeometry(.12, .08), fm, .06, .3, 0, g); g.scale.setScalar(.001); return g; });
+    // the day's ink line: arcs high over long hops (bus to Fuji, train to Narita)
+    const meetV = ch.meet ? new THREE.Vector3(ch.meet[0], .05, ch.meet[1]) : null;
+    const pts = meetV ? [meetV] : []; ch.stops.forEach(s => { const v = new THREE.Vector3(s.v[0], .05, s.v[1]);
+      if (pts.length) { const a = pts.at(-1), d = a.distanceTo(v); if (d > .6) { const m = a.clone().lerp(v, .5); m.y = Math.min(2.4, .15 + d * .16); pts.push(m); } } pts.push(v); });
+    if (pts.length === 1) pts.push(pts[0].clone().add(new THREE.Vector3(.01, 0, .01)));
+    const curve = new THREE.CatmullRomCurve3(pts), len = curve.getLength();
+    const tube = new THREE.TubeGeometry(curve, Math.max(20, Math.round(len * 24)), .012, 5); tube.setDrawRange(0, 0);
+    const line = add(tube, M.ink, 0, 0, 0, scene, false);
+    // which side the camera watches from: behind the park toward Fuji on the Fuji day, else a fixed turn per day
+    const nearFuji = ch.stops.some(s => Math.hypot(s.v[0] - FQ[0], s.v[1] - FQ[1]) < 1.5) && !ch.stops.some(s => Math.hypot(s.v[0], s.v[1]) < 14);
+    const base = nearFuji ? Math.atan2(FQ[0] - FUJI[0], FQ[1] - FUJI[1]) + .35 : .6 + ch.n * 1.25;
+    return {ch, flags, curve, len, line, total: tube.index.count, base, nearFuji, meetV, m0: meetV ? .4 : 0};
+  });
+
+  // light: a sun that follows the plan's clock, so the Shibuya night is night
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xd8d8de, 1.7); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {left: -6, right: 6, top: 6, bottom: -6, near: .5, far: 60}); sun.shadow.bias = -.0005; sun.shadow.normalBias = .02;
+  scene.add(sun, sun.target);
+  const SKY = {day: new THREE.Color(0xeef0f3), dusk: new THREE.Color(0xc9c3cf), night: new THREE.Color(0x1d2130)};
+  const sky = new THREE.Color();
+  function light(hour, focus) {
+    // 0 = full day, 1 = full night
+    const n = hour < 6 ? 1 : hour < 8 ? 1 - (hour - 6) / 2 : hour < 16 ? 0 : hour < 18.5 ? (hour - 16) / 2.5 : 1;
+    sky.copy(SKY.day).lerp(SKY.dusk, Math.min(1, n * 2)).lerp(SKY.night, Math.max(0, n * 2 - 1));
+    scene.background = sky; scene.fog.color.copy(sky);
+    hemi.intensity = 1.7 - n * 1.05; sun.intensity = 2.2 - n * 1.8; sun.color.setHSL(.6 - n * .02, n * .35, .9 - n * .2);
+    const ang = (hour - 6) / 12 * Math.PI; sun.position.set(focus.x + Math.cos(ang) * 10, 4 + Math.max(0, Math.sin(ang)) * 10, focus.z + 6); sun.target.position.copy(focus);
+    cityMat.emissiveIntensity = n * 1.1; M.accent.emissiveIntensity = n * .9; JM.emissiveIntensity = n * .55; RM.emissiveIntensity = .25 + n * .7;
+    M.water.color.setRGB(.84 - n * .74, .86 - n * .75, .89 - n * .73); M.table.color.setRGB(1 - n * .66, 1 - n * .65, 1 - n * .6);
+  }
+
+  // miniature lens: sharp band in the middle, soft top and bottom, light vignette. Turned off if the phone can't keep up.
+  const rt = new THREE.WebGLRenderTarget(1, 1, {type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 ? 4 : 0});
+  const postMat = new THREE.ShaderMaterial({uniforms: {tDiffuse: {value: rt.texture}, uPx: {value: new THREE.Vector2()}}, depthTest: false, depthWrite: false,
+    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uPx; varying vec2 vUv;
+      void main(){ vec4 c = texture2D(tDiffuse, vUv); float f = smoothstep(.1, .46, abs(vUv.y - .55));
+        if (f > .01) { vec4 s = c; for (int i = 1; i < 13; i++) { float a = float(i) * 2.39996, r = sqrt(float(i)) / 3.6; s += texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * r * f * 11. * uPx); } c = s / 13.; }
+        vec2 q = vUv - .5; c.rgb *= 1. - dot(q, q) * .4;
+        gl_FragColor = c;
+        #include <colorspace_fragment>
+      }`});
+  const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+  let usePost = true; const perf = {n: 0, sum: 0}, forceHQ = /[?&]hq/.test(location.search);
+  const fitPost = () => { const pr = renderer.getPixelRatio(); rt.setSize(innerWidth * pr, innerHeight * pr); postMat.uniforms.uPx.value.set(pr / (innerWidth * pr), pr / (innerHeight * pr)); };
+  fitPost(); addEventListener("resize", fitPost);
+
+  // camera: glide toward a target point (position and look-at both damped, so chapter jumps never cut)
+  const camPos = new THREE.Vector3(0, 40, 34), camLook = new THREE.Vector3(0, 0, 0), wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3();
+  camera.position.copy(camPos); camera.lookAt(camLook);
+  let prev = performance.now(), clock = 0;
+  const restart = () => { camPos.set(0, 40, 34); camLook.set(0, 0, 0); pawnSeg = -1; met = false; };
+  gate(restart);
+  const dummy = new THREE.Object3D();
+  const fogFit = R => { scene.fog.near = R * 1.8; scene.fog.far = R * 7 + 10; };
+  renderer.setAnimationLoop(() => {
+    const now = performance.now(), dt = Math.min(.1, Math.max(0, (now - prev) / 1000)); prev = now; clock += dt;  // own clock: the loop's time argument was not always a number here
+    const seg = tickUI(dt); let hour = 10;
+    if (seg.s.k === "intro") {
+      const u = ease(seg.u); wantPos.set(-2 + u * 2, 34 - u * 26, 30 - u * 22); wantLook.set(0, 0, -1); hour = 9; fogFit(14 - u * 9);
+      clouds.position.y = -u * 3; clouds.visible = true;
+      POP.uFocus.value.set(0, 0, -1); POP.uR.value = Math.max(0, (seg.u - .2) / .8) * 26;
+    } else if (seg.s.k === "day") {
+      const c = chapters[seg.s.n], u = seg.u, m0 = c.m0, k = ease(Math.min(1, Math.max(0, u - m0) / (.92 - m0)));
+      const p = c.curve.getPointAt(k); p.y = Math.min(p.y, .6);
+      const R = c.nearFuji ? 4.6 : Math.min(6.5, 2.4 + c.len * .1), a = c.base + (u - .5) * .8;
+      const low = c.nearFuji ? .3 : .72;
+      wantLook.copy(p); if (c.nearFuji) wantLook.y += .7;
+      wantPos.set(p.x + Math.sin(a) * R, p.y + .4 + R * low, p.z + Math.cos(a) * R);
+      if (c.ch.n === 4 && u > .55) { wantLook.copy(plane.position); wantPos.copy(plane.position).add(new THREE.Vector3(-1.6, .9, 2.2)); }
+      fogFit(c.nearFuji ? 9 : R);
+      c.line.geometry.setDrawRange(0, Math.floor(c.total * Math.min(1, Math.max(0, u - m0) / (1 - m0) * 1.05) / 3) * 3);
+      hour = c.ch.t0 + (c.ch.t1 - c.ch.t0) * k;
+      POP.uFocus.value.copy(wantLook); POP.uR.value += (Math.max(3.2, R * 1.15) - POP.uR.value) * Math.min(1, dt * 3);
+      // pawns: side by side on the line, a small hop while they walk
+      const tg = c.curve.getTangentAt(k); side.set(-tg.z, 0, tg.x); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize().multiplyScalar(.06);
+      const hop = k > 0 && k < 1 ? Math.abs(Math.sin(clock * 9)) * .025 : 0;
+      tJ.copy(p).add(side); tR.copy(p).sub(side); tJ.y = tR.y = Math.max(0, c.curve.getPointAt(k).y - .05) + hop;
+      let fast = false, scale = 1;
+      if (c.meetV && u < m0) {  // 16:00 재하 waits at the hotel; 16:30 이룸 flies in from Narita
+        const f = ease(u / m0), nv = at("narita");
+        tJ.copy(c.meetV).add(new THREE.Vector3(.06, -.05, 0)); tJ.y = met ? Math.abs(Math.sin(clock * 14)) * .04 : 0;
+        tR.set(nv[0] + (c.meetV.x - .06 - nv[0]) * f, Math.sin(f * Math.PI) * 3, nv[1] + (c.meetV.z - nv[1]) * f); fast = true;
+        wantLook.copy(c.meetV); wantPos.set(c.meetV.x + 1.8, 1.9, c.meetV.z + 2.6); POP.uFocus.value.copy(c.meetV);
+        hour = 16 + .5 * (u / m0);
+        if (f > .985 && !met) { met = true; Sound.chime(true); }
+      } else if (c.meetV) hour = 16.5 + (c.ch.t1 - 16.5) * k;
+      if (c.nearFuji && u > .28 && u < .82) {  // ride together
+        const kc = Math.floor(clock * 36) % RIDE.length; tJ.copy(RIDE[(kc + RIDE.length - 4) % RIDE.length]); tR.copy(RIDE[(kc + RIDE.length - 8) % RIDE.length]);
+        tJ.y += .02; tR.y += .02; fast = true; scale = .55;
+        wantLook.set(fq[0], .3, fq[1]); wantPos.set(fq[0] + Math.sin(c.base) * 2.4, 1.1, fq[1] + Math.cos(c.base) * 2.4); }
+      const show = !(c.ch.n === 4 && u > .53);  // boarded the plane
+      if (pawnSeg !== seg.i) { pawnSeg = seg.i; jae.position.copy(tJ); irum.position.copy(tR); if (!c.meetV) met = false; }
+      const pd = 1 - Math.exp(-dt * (fast ? 30 : 10));
+      jae.position.lerp(tJ, pd); irum.position.lerp(tR, pd); jae.scale.setScalar(scale); irum.scale.setScalar(scale); jae.visible = irum.visible = show;
+      if (c.ch.n === 4 && u > .55) { const f = ease((u - .55) / .45); plane.position.copy(planeFrom).add(new THREE.Vector3(Math.cos(-.35) * f * 5, f * f * 2.4, -Math.sin(-.35) * f * 5)); plane.rotation.z = f * .25; }
+    } else {
+      const u = ease(seg.u); wantLook.set(-5, 0, 1); wantPos.set(6 + u * 4, 9 + u * 5, 15 + u * 5); hour = 16.8; fogFit(12);
+      POP.uFocus.value.set(-5, 0, 1); POP.uR.value += (40 - POP.uR.value) * Math.min(1, dt * 2);
+    }
+    if (seg.s.k !== "intro") clouds.visible = false;
+    if (seg.s.k !== "day") { jae.visible = irum.visible = false; pawnSeg = -1; }
+    if (seg.s.k !== "day" || seg.s.n !== 4) { plane.position.copy(planeFrom); plane.rotation.z = 0; }
+    // chapters before the current one stay drawn, later ones disappear (going back works)
+    chapters.forEach((c, n) => { const cur = seg.s.k === "day" ? seg.s.n : seg.s.k === "outro" ? 5 : -1;
+      if (n < cur) c.line.geometry.setDrawRange(0, c.total); else if (n > cur) c.line.geometry.setDrawRange(0, 0);
+      const want = n <= cur ? 1 : .001; c.flags.forEach((f, j) => { const s = f.scale.y + (want - f.scale.y) * Math.min(1, dt * (5 - j * .3)); f.scale.setScalar(Math.max(.001, s)); }); });
+    light(hour, wantLook);
+    const chase = seg.s.k === "day" && seg.s.n === 4 && seg.u > .55;  // keep up with the plane
+    const damp = 1 - Math.exp(-dt * (seg.s.k === "intro" ? 1.6 : chase ? 4 : 2.2));
+    camPos.lerp(wantPos, damp); camLook.lerp(wantLook, damp); camera.position.copy(camPos); camera.lookAt(camLook);
+    // small life: the coaster runs, people cross at Shibuya
+    { const k = Math.floor(clock * 36) % RIDE.length; cart.position.copy(RIDE[k]); cart.lookAt(RIDE[(k + 1) % RIDE.length]); }
+    for (let i = 0; i < 40; i++) { const lane = i % 4, s = ((clock * .05 + i * .137) % 1) - .5, d = lane < 2 ? 1 : -1;
+      dummy.position.set(lane % 2 ? s * .3 * d : (i % 7 - 3) * .03, 0, lane % 2 ? (i % 7 - 3) * .03 : s * .3 * d); dummy.updateMatrix(); walkers.setMatrixAt(i, dummy.matrix); }
+    walkers.instanceMatrix.needsUpdate = true;
+    clouds.children.forEach((c, i) => { c.position.x += dt * (.2 + i % 3 * .1); if (c.position.x > 26) c.position.x = -26; });
+    // performance guard: after ~90 frames of playback, drop the lens and resolution if under 30 fps
+    if (started && usePost && !forceHQ && perf.n < 90) { perf.n++; perf.sum += dt;
+      if (perf.n === 90 && perf.sum / 90 > 1 / 30) { usePost = false; renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight); } }
+    if (usePost) { renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
+    else renderer.render(scene, camera);
+  });
+  window.__post = () => usePost;  // read by the browser test
+  return true;
+}
+
+/* ---------- start ---------- */
+const gl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+story = buildStory(await loadTrip());
+window.__story = story;  // read by the browser test
+if (!gl || calm) slides();
+else three().catch(e => { console.warn("3D 실패, 슬라이드로", e); document.querySelector("canvas")?.remove(); slides(); });
+</script>
+</body></html>

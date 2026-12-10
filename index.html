@@ -2,6 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#18181b"><meta name="robots" content="noindex">
 <title>둘이서</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <script>
 // Old links keep working: the trip key link (#k=…, also unlocks Seoul) and Tokyo screens (#plan, #map…) go straight to the Tokyo app.
@@ -9,18 +10,24 @@
   if (/^#k=/.test(h) || /^#(plan|map|places|talk|todo|money)$/.test(h)) location.replace("tokyo.html" + h); })();
 </script>
 <style>
-:root{--bg:#eceff3;--paper:#fbfcfd;--ink:#1c2230;--muted:#4f586a;--line:#d7dce5;--ai:#22397a;--shu:#c8402a;--f:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-@media (prefers-color-scheme:dark){:root{--bg:#111520;--paper:#1a1f2c;--ink:#e8ebf2;--muted:#a3abbb;--line:#2c3344}}
+/* same palette as the Tokyo app: greys + one accent (Tokyo Tower orange) */
+:root{color-scheme:light dark;--bg:#f2f2f3;--paper:#fff;--ink:#18181b;--muted:#5f5f67;--line:#e2e2e6;--pt:#ea580c;--f:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0e10;--paper:#19191c;--ink:#f4f4f5;--muted:#a1a1aa;--line:#2a2a2f;--pt:#fb7a3c}}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--f);display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top,0) 20px env(safe-area-inset-bottom,0)}
 main{width:100%;max-width:420px}
-h1{font-size:28px;margin:0 0 4px}p{color:var(--muted);margin:0 0 24px}
-a.go{display:block;background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:14px;padding:22px 20px;margin-bottom:14px;text-decoration:none;color:var(--ink)}
-a.go b{display:block;font-size:22px}a.go span{color:var(--muted);font-size:15px}
-a.go:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
+h1{font-size:28px;font-weight:700;margin:0 0 4px}p{color:var(--muted);margin:0 0 24px}
+a.go{display:flex;align-items:center;gap:12px;background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:16px;padding:20px;margin-bottom:12px;text-decoration:none;color:var(--ink);transition:transform .08s ease}
+a.go:active{transform:scale(.98)}
+a.go .t{flex:1;min-width:0}a.go b{display:block;font-size:20px;font-weight:600}a.go span{color:var(--muted);font-size:14px}
+a.go i{font-style:normal;font-weight:700;font-size:15px;color:var(--pt);font-variant-numeric:tabular-nums}a.go .chev{color:var(--muted);font-size:20px}
+a.go:focus-visible{outline:3px solid var(--pt);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){a.go:active{transform:none}}
 </style></head><body><main>
 <h1>둘이서</h1><p>어디 일정을 볼까요?</p>
-<a class="go" href="tokyo.html" style="--c:var(--shu)"><b>도쿄</b><span>2027년 1월 15일 ~ 19일</span></a>
-<a class="go" href="seoul.html" style="--c:var(--ai)"><b>국내</b><span>서울 · 부산 · 제주 … 데이트 코스와 가볼 곳</span></a>
+<a class="go" href="tokyo.html"><span class="t"><b>도쿄</b><span>2027년 1월 15일 ~ 19일</span></span><i id="dd"></i><span class="chev">›</span></a>
+<a class="go" href="seoul.html"><span class="t"><b>국내</b><span>대전 · 서울 … 데이트 코스와 가볼 곳</span></span><span class="chev">›</span></a>
 </main>
+<script>{ const t0 = new Date(); t0.setHours(0, 0, 0, 0); const left = Math.round((new Date(2027, 0, 15) - t0) / 864e5);  // same count as the Tokyo app
+  document.getElementById("dd").textContent = left > 0 ? "D-" + left : left > -5 ? "여행 중" : ""; }</script>
 <script>if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});</script>
 </body></html>

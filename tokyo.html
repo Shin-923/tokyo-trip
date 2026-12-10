@@ -731,6 +731,8 @@ ol.stops>li.past{opacity:.45}
 .go{border:0;background:none;color:var(--muted);font-size:22px;line-height:1;width:32px;height:32px;border-radius:8px}
 .go:hover{background:var(--ai-soft);color:var(--ai)}
 #ai-wrap>summary{margin:0}
+/* closed stop: title, tags and one plain line of warning; boxes and memo only when opened (12/9) */
+ol.stops>li:not(.open) .note.clamp{background:none;border:0;padding:0;margin-top:2px;color:var(--muted);font-size:12.5px}
 #ai-wrap[open]{gap:12px}
 /* ---- 이룸 feedback: home is just the countdown ---- */
 body[data-tab="home"] header{display:none}
@@ -741,6 +743,9 @@ body[data-tab="home"] header{display:none}
 .count .days{font-size:112px;line-height:.95;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--ai)}
 .count .days small{font-size:36px;font-weight:700;letter-spacing:0;margin-left:4px;color:var(--ink)}
 .count .days.small{font-size:40px}
+a.days{text-decoration:none;display:inline-block;border-radius:12px}a.days:active{transform:scale(.97)}
+/* the countdown opens the trailer: a small ink play mark is the only hint */
+a.days .play{display:inline-block;width:0;height:0;margin-left:10px;vertical-align:.35em;border-style:solid;border-width:9px 0 9px 14px;border-color:transparent transparent transparent var(--ink);opacity:.55}
 .count .hms{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
 .count .when{margin-top:14px;font-size:14px;font-weight:600;padding:6px 14px;border-radius:99px;background:var(--ai-soft);color:var(--ai)}
 .kanji{font-family:var(--f-body)!important;font-weight:800!important;letter-spacing:-.01em!important}
@@ -947,7 +952,7 @@ function viewPlan(){
           ${op && i.was && i.was.title ? `<div class="was">원래: ${esc(i.was.title)}${readOnly ? "" : ` <button class="linkish" data-altundo="${i.id}">되돌리기</button>`}</div>` : ""}
           ${stopWarnings(i, items).map(t => `<span class="alert">${esc(t)}</span>`).join("")}
           ${i.warn ? `<span class="note${op ? "" : " clamp"}${readOnly || !op ? "" : " tapedit"}" data-edf="${i.id}:warn">${esc(i.warn)}</span>` : ""}
-          ${i.memo ? `<div class="memo-show">메모: ${esc(i.memo)}</div>` : ""}
+          ${i.memo && op ? `<div class="memo-show">메모: ${esc(i.memo)}</div>` : ""}
           ${op ? `<div class="stopacts">${paneUrl(p) ? `<a class="src" href="${paneUrl(p)}" target="_blank" rel="noopener">입구 보기</a>` : ""}${/^https:\/\//.test(i.src || "") ? `<a class="src" href="${esc(i.src)}" target="_blank" rel="noopener">출처${i.checked ? ` ${esc(i.checked)}` : ""}</a>` : ""}
           ${p && p.id !== S.meta.hotelId && !readOnly ? `<button class="altbtn" data-alt="${i.id}" aria-expanded="${altOpen === i.id}">${altOpen === i.id ? "대안 닫기" : "대신 갈 곳"}</button>` : ""}
           ${readOnly ? "" : `<details class="stopedit" id="ed-${i.id}" ${openEdits.has(i.id) ? "open" : ""}><summary>고치기 · 바꾸기</summary>
@@ -995,7 +1000,7 @@ function viewHome(){
   const left = Math.round((start - t0) / 864e5);
   if (left <= 0) return `<section class="count"><span class="lead">다녀왔어요</span><b class="days small">도쿄 4박 5일</b><a class="btn soft" href="#money">이번 여행에 쓴 돈 보기</a></section>`;
   return `<section class="count"><span class="lead">도쿄까지</span>
-    <b class="days">${left}<small>일</small></b>
+    <a class="days" href="trailer.html" aria-label="도쿄까지 ${left}일, 예고편 보기">${left}<small>일</small><i class="play" aria-hidden="true"></i></a>
     <span class="hms" id="hms">${hmsLeft()}</span>
     <span class="when">2027. 1. 15 (금) – 1. 19 (화)</span>
     ${(() => { const nd = S.todos.filter(x => !x.done && typeof x.due === "string" && new Date(x.due) > new Date()).sort((a, b) => a.due.localeCompare(b.due))[0];
@@ -1901,7 +1906,7 @@ function viewTodo(){
   <div class="muted build">앱 버전 ${BUILD} · 화면이 예전 그대로면 아래로 당겨 새로고침<br>크롬 <b>⋮ → 홈 화면에 추가</b>로 아이콘을 만들어 두면 편해요</div>`;
 }
 
-const BUILD = "11/28 03:00";  // bump on every publish
+const BUILD = "12/10 04:00";  // bump on every publish
 const isKRW = e => e.cur === "KRW";  // rows without cur are yen (older rows)
 const wonTxt = v => Math.round(Number(v) || 0).toLocaleString("ko-KR") + "원";
 // travel ledger: the two of us share one wallet, so no who-owes-whom. Yen and won add up via the typed rate.
@@ -1947,8 +1952,9 @@ function render(){
   document.body.dataset.tab = t;
   $("#main").innerHTML = sub + (window.__WEB__ || !window.claude ? "" : `<div class="banner moved"><b>앱이 새 주소로 옮겨졌어요.</b> 여기는 11/27까지의 기록을 보는 곳이라 고칠 수 없습니다. 새 주소는 재하가 보낸 링크(shin-923.github.io/tokyo-trip/…)로 열어 주세요.</div>`) + kakaoBanner() + (readOnly && (window.__WEB__ || !window.claude) ? `<div class="banner">보기 전용입니다. 수정하려면 만든 사람에게 편집자로 초대해 달라고 하세요.</div>` : "") + VIEWS[t]();
   if (keep && document.getElementById(keep) && keep !== "ai-q") document.getElementById(keep).focus();
-  const left = Math.ceil((new Date(2027,0,16) - new Date()) / 864e5);
-  $("#dday").textContent = left > 0 ? "D-" + left : left > -4 ? "여행 중" : "다녀옴";
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const left = Math.round((new Date(2027, 0, 15) - t0) / 864e5);  // same count as the home screen
+  $("#dday").textContent = left > 0 ? "D-" + left : left > -5 ? "여행 중" : "다녀옴";
   const h = placeById(S.meta.hotelId);
   $("#hotelline").textContent = h ? "숙소: " + h.name : "숙소 미정";
   // keep the open guide sheet current, but not while its day picker is open under a finger

@@ -1,26 +1,27 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#18181b"><meta name="robots" content="noindex">
+<meta name="theme-color" content="#f2f2f3"><meta name="robots" content="noindex">
 <title>국내 데이트</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>window.__SUPABASE__ = {"url":"https://ovibsxqkupwjcuhteodi.supabase.co","anonKey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92aWJzeHFrdXB3amN1aHRlb2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3Nzc2MzcsImV4cCI6MjExMTM1MzYzN30.SmN6s9BSp6y4pRPwQZiQMZbO8NxUE83I2BX7KnmCZCQ"};</script>
 <style>
-:root{color-scheme:light dark;--bg:#eceff3;--paper:#fbfcfd;--ink:#1c2230;--muted:#4f586a;--line:#d7dce5;--ai:#22397a;--ai-soft:#e3e8f5;--on-ai:#fff;--warn:#9a4217;--warn-soft:#f8e9df;--f:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-@media (prefers-color-scheme:dark){:root{--bg:#111520;--paper:#1a1f2c;--ink:#e8ebf2;--muted:#a3abbb;--line:#2c3344;--ai:#8fa6e8;--ai-soft:#24304d;--on-ai:#111520;--warn:#f0a77a;--warn-soft:#3a2a20}}
+/* same palette as the Tokyo app: greys + one accent (Tokyo Tower orange) */
+:root{color-scheme:light dark;--bg:#f2f2f3;--paper:#fff;--ink:#18181b;--muted:#5f5f67;--line:#e2e2e6;--ai:#ea580c;--ai-t:#c2410c;--ai-soft:#fff1e7;--on-ai:#fff;--warn:#9a3412;--warn-soft:#fff1e7;--f:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0e10;--paper:#19191c;--ink:#f4f4f5;--muted:#a1a1aa;--line:#2a2a2f;--ai:#fb7a3c;--ai-t:#fb7a3c;--ai-soft:#3b2417;--on-ai:#18181b;--warn:#fdba8c;--warn-soft:#3b2417}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.5;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 main{max-width:640px;margin:0 auto;padding:16px}
 header{display:flex;align-items:center;gap:12px;margin-bottom:8px}header h1{font-size:24px;margin:0;flex:1}
-a{color:var(--ai)}.muted{color:var(--muted);font-size:14px}
+a{color:var(--ai-t)}.muted{color:var(--muted);font-size:14px}
 nav{display:flex;gap:8px;margin:8px 0 16px}
-nav button{flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;font-weight:600}
+nav button{flex:1;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;font-weight:600}
 nav button[aria-pressed=true]{background:var(--ai);color:var(--on-ai);border-color:var(--ai)}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.card{background:var(--paper);border:0;box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
 .banner{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:12px 14px;margin-bottom:12px}
 h2{font-size:17px;margin:20px 0 8px}h2.day{display:flex;align-items:center;justify-content:space-between;gap:8px}h2.day .btn{font-size:14px;font-weight:600;min-height:36px}
-details.card{padding:0}details.card>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:600;color:var(--ai)}details.card>summary::-webkit-details-marker{display:none}details.card>form{padding:0 14px 14px}
+details.card{padding:0}details.card>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:600;color:var(--ink)}details.card>summary::-webkit-details-marker{display:none}details.card>form{padding:0 14px 14px}
 form{display:grid;gap:8px}form .row{display:flex;gap:8px}form .row>*{flex:1;min-width:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
 .chips button{font:inherit;font-size:15px;min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
@@ -34,31 +35,33 @@ label{font-size:13px;color:var(--muted);display:grid;gap:2px}
 .btn{font:inherit;font-size:14px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;cursor:pointer;display:inline-block}
 .btn.pri{background:var(--ai);color:var(--on-ai);border-color:var(--ai);font-weight:600}
 .btn:disabled{opacity:.55;cursor:default}.btn.del{color:var(--warn)}.btn.arm{background:var(--warn);color:#fff;border-color:var(--warn)}
-.item{display:flex;gap:12px;align-items:flex-start}.item .t{font-weight:700;min-width:48px;color:var(--ai)}.item .b{flex:1;min-width:0}
+.item{display:flex;gap:12px;align-items:flex-start}.item .t{font-weight:700;min-width:48px;color:var(--ai-t)}.item .b{flex:1;min-width:0}
 .name,.memo{overflow-wrap:anywhere}.name{font-weight:600}.memo{white-space:pre-wrap;color:var(--muted);font-size:14px}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.acts .btn{font-size:14px;padding:0 10px;min-height:40px;display:inline-flex;align-items:center}.card.past{opacity:.6}.acts .end{margin-left:auto}.acts .muted{align-self:center;font-size:13px}
 .tl{position:relative;padding-left:20px}.tl::before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:2px;background:var(--line)}
 .tl>.card{position:relative}.tl>.card::before{content:"";position:absolute;left:-19px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--paper);border:2px solid var(--ai)}
 .tl>.card.next{border-color:var(--ai);box-shadow:0 0 0 1px var(--ai)}.tl>.card.next::before{background:var(--ai)}
-.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:2px;background:var(--ai-soft);color:var(--ai)}.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:2px;background:var(--ai-soft);color:var(--ai-t)}.tag.warn{background:var(--warn-soft);color:var(--warn)}
 .leg{margin:-4px 0 6px;font-size:13px;overflow-wrap:anywhere}.leg a{font-weight:600}
 .leg .warn{color:var(--warn);font-weight:600}.small{font-size:12px}
 .near{padding:10px 12px}.tl>.card.near::before{display:none}.near .chips{margin:0 0 6px}.nr{display:flex;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.nr .grow{flex:1;min-width:0;overflow-wrap:anywhere}.nr .btn{min-height:36px;flex:none}.banner .nr{border-color:transparent;padding:4px 0}
 .dmap{height:260px;border-radius:12px;overflow:hidden;margin:0 0 12px;background:var(--line)}
-.pin{width:26px;height:26px;border-radius:50%;background:#22397a;color:#fff;border:2px solid #fff;display:grid;place-items:center;font:700 13px/1 var(--f);box-shadow:0 1px 4px #0005}
+.pin{width:26px;height:26px;border-radius:50%;background:#ea580c;color:#fff;border:2px solid #fff;display:grid;place-items:center;font:700 13px/1 var(--f);box-shadow:0 1px 4px #0005}
 h2.day>span:last-child{display:flex;gap:6px;flex:none}
 .cost{color:var(--muted);font-size:14px}.mvs{display:flex;gap:4px;flex:none}.mv{width:40px;min-height:40px;padding:0}
 .pickrow{display:flex;gap:8px;margin:2px 0 8px}.pickrow select{flex:1;width:auto}.pickrow .btn{flex:none;min-height:40px}
-#pick .card{border:2px solid var(--ai)}#pick .lead{font-size:13px;color:var(--ai);font-weight:600;margin-bottom:4px}
+#pick .card{border:2px solid var(--ai)}#pick .lead{font-size:13px;color:var(--ai-t);font-weight:600;margin-bottom:4px}
 .top{display:flex;gap:10px;align-items:flex-start}.top>.chk{flex:1;min-width:0}
 .ph{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none;background:var(--line);border:0;padding:0;cursor:pointer}.ph img{width:100%;height:100%;border-radius:8px;object-fit:cover;display:block}
 dialog#pv{border:0;border-radius:14px;padding:12px;max-width:min(92vw,560px);background:var(--paper);color:var(--ink)}dialog#pv img{display:block;max-width:100%;max-height:70vh;border-radius:8px;margin:0 auto}dialog::backdrop{background:#000a}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
+.sum{font-size:13px;color:var(--muted);margin:-4px 0 4px}.go{display:block;text-align:center;margin:0 0 10px;padding:11px 12px;overflow-wrap:anywhere}
+.olds>summary{color:var(--muted)}.olds .ckb{padding:0 10px 4px}
 .wx{font-size:13px;color:var(--muted);margin:-4px 0 8px}.wx.wet{color:var(--warn);font-weight:600}
-.chkl{background:var(--paper);border:1px solid var(--line);border-radius:12px;margin:2px 0 14px}.chkl>summary{list-style:none;cursor:pointer;padding:10px 14px;font-weight:600;color:var(--ai);font-size:14px}.chkl>summary::-webkit-details-marker{display:none}.ckb{padding:0 14px 12px}.ck{display:flex;align-items:center;gap:6px;padding:2px 0}.ck .chk{flex:1;min-width:0;font-size:15px}.ck.done span{text-decoration:line-through;color:var(--muted)}
+.chkl{background:var(--paper);border:1px solid var(--line);border-radius:12px;margin:2px 0 14px}.chkl>summary{list-style:none;cursor:pointer;padding:10px 14px;font-weight:600;color:var(--ink);font-size:14px}.chkl>summary::-webkit-details-marker{display:none}.ckb{padding:0 14px 12px}.ck{display:flex;align-items:center;gap:6px;padding:2px 0}.ck .chk{flex:1;min-width:0;font-size:15px}.ck.done span{text-decoration:line-through;color:var(--muted)}
 .ckx{border:0;background:none;color:var(--muted);font-size:20px;min-width:40px;min-height:40px;cursor:pointer;flex:none}.fk{display:flex!important;gap:6px;margin-top:6px}.fk input{flex:1;min-width:0}.fk .btn{flex:none}
 .coin{width:34px;height:34px;border:0;background:none;padding:0;position:relative;transform-style:preserve-3d;cursor:pointer;flex:none}
-.coin i{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd3de,#ff5c8a 62%,#d8396b);color:#fff;font-style:normal;font-size:17px;backface-visibility:hidden;box-shadow:inset 0 -3px 0 #0002}.coin i+i{transform:rotateY(180deg)}
+.coin i{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffc29e,#ea580c 62%,#c2410c);color:#fff;font-style:normal;font-size:17px;backface-visibility:hidden;box-shadow:inset 0 -3px 0 #0002}.coin i+i{transform:rotateY(180deg)}
 .fx{position:fixed;z-index:99;pointer-events:none;margin:-12px 0 0 -8px;font-size:20px;animation:fly .9s ease-out forwards}
 @keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.5);opacity:0}}
 /* cute motion: only when the phone hasn't asked for less motion */
@@ -168,15 +171,18 @@ const kakaoLoad = () => kReady || (kReady = new Promise((ok, no) => { const s = 
   s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&libraries=services&autoload=false`;
   s.onload = () => kakao.maps.load(ok); s.onerror = () => { kReady = null; s.remove(); no(); }; document.head.appendChild(s); }));
 // each stop's coordinates come from Kakao place search on its own name; cached per phone, never written to the shared rows
+// geoTried: a search that errored (quota, network) waits a minute; render() calls resolveGeo, so retrying at once looped ~120 searches/s
+const geoTried = {};
 let GEO = {}; try { GEO = JSON.parse(LS.get("seoulGeo")) || {}; } catch (e) {}
 const geoQ = c => { const p = c.placeId && data.places.find(x => x.id === c.placeId); return p ? mapQ(p.name, regionOf(p)) : mapQ(c.title, regionOf(c)); };
 async function resolveGeo() {
-  const todo = [...new Set(data.course.map(geoQ))].filter(q => !(q in GEO)); if (!todo.length || resolving) return;
-  resolving = true;
+  const todo = [...new Set(data.course.map(geoQ))].filter(q => !(q in GEO) && !(Date.now() - (geoTried[q] || 0) < 60000)); if (!todo.length || resolving) return;
+  resolving = true; let added = false;
   try { await kakaoLoad(); const ps = new kakao.maps.services.Places();
-    for (const q of todo) { const g = await new Promise(ok => ps.keywordSearch(q, (d, s) => ok(s === "OK" ? {y: +d[0].y, x: +d[0].x, n: d[0].place_name} : s === "ZERO_RESULT" ? 0 : undefined), {size: 1}));
-      if (g !== undefined) GEO[q] = g; }
-    LS.set("seoulGeo", JSON.stringify(GEO)); render();
+    for (const q of todo) { geoTried[q] = Date.now();
+      const g = await new Promise(ok => ps.keywordSearch(q, (d, s) => ok(s === "OK" ? {y: +d[0].y, x: +d[0].x, n: d[0].place_name} : s === "ZERO_RESULT" ? 0 : undefined), {size: 1}));
+      if (g !== undefined) { GEO[q] = g; added = true; } }
+    if (added) { LS.set("seoulGeo", JSON.stringify(GEO)); render(); }
   } catch (e) {} finally { resolving = false; }  // offline / blocked: stops just show without 길찾기
 }
 // between two stops: open Kakao Map directions from one to the next (shows which place each name matched)
@@ -191,6 +197,17 @@ const leg = (a, b) => { const A = GEO[geoQ(a)], B = GEO[geoQ(b)]; if (!A || !B) 
   const warn = g !== null && g < 0 ? "시간 순서가 거꾸로예요" : g !== null && m !== null && d >= 0.05 && g < m ? `${a.time}→${b.time} ${g}분 안에 이동만 약 ${m}분 걸려요` : "";
   const u = `https://map.kakao.com/link/from/${encodeURIComponent(A.n)},${A.y},${A.x}/to/${encodeURIComponent(B.n)},${B.y},${B.x}`;
   return `<div class="leg${warn ? " tight" : ""}"><a href="${u}" target="_blank" rel="noopener">길찾기 ›</a> <span>${how}</span>${warn ? `<div class="warn">${warn}</div>` : ""}<div class="muted small">${esc(A.n)} → ${esc(B.n)}</div></div>`; };
+// one line under a day: first~last time and summed travel guesses (only legs both found on Kakao)
+function daySum(list) {
+  const t = list.map(c => c.time).filter(Boolean), out = [];
+  let mv = 0, n = 0, far = false;
+  for (let i = 1; i < list.length; i++) { const A = GEO[geoQ(list[i - 1])], B = GEO[geoQ(list[i])]; if (!A || !B) continue;
+    const d = km(A, B), m = d < 0.05 ? 0 : mins(d); n++; if (m === null) far = true; else mv += m; }
+  if (t.length > 1) out.push(`${t[0]} ~ ${t[t.length - 1]}`);
+  if (mv) out.push(`이동 약 ${mv}분${n < list.length - 1 ? " 이상" : ""}`);  // all stops side by side: say nothing
+  if (far) out.push("도시 간 이동 있음");
+  return out.length ? `<div class="sum">${out.join(" · ")}</div>` : "";
+}
 // "근처": Kakao category search around a stop (1 km, nearest first); results live only in memory
 const NEAR = [["CE7", "카페"], ["FD6", "맛집"], ["AT4", "볼거리"], ["CT1", "전시·공연"]], NEAR_CAT = {CE7: "맛집", FD6: "맛집", AT4: "가볼 곳", CT1: "할 것"};
 let near = null; const nearRes = {};
@@ -217,7 +234,7 @@ async function drawMap(d) {
   const map = new kakao.maps.Map(el, {center: new kakao.maps.LatLng(pts[0].y, pts[0].x), level: 5}), bounds = new kakao.maps.LatLngBounds();
   pts.forEach((g, i) => { const ll = new kakao.maps.LatLng(g.y, g.x); bounds.extend(ll);
     new kakao.maps.CustomOverlay({map, position: ll, content: `<div class="pin" title="${esc(g.n)}">${i + 1}</div>`}); });
-  if (pts.length > 1) { new kakao.maps.Polyline({map, path: pts.map(g => new kakao.maps.LatLng(g.y, g.x)), strokeWeight: 3, strokeColor: "#22397a", strokeOpacity: .7}); map.setBounds(bounds, 40, 40, 40, 40); }
+  if (pts.length > 1) { new kakao.maps.Polyline({map, path: pts.map(g => new kakao.maps.LatLng(g.y, g.x)), strokeWeight: 3, strokeColor: "#ea580c", strokeOpacity: .7}); map.setBounds(bounds, 40, 40, 40, 40); }
 }
 // weather for a dated day at its first mapped stop (Open-Meteo: free, no key, 16 days ahead); memory only, once per open
 const WX = {};
@@ -239,9 +256,10 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 function burst(r, chars = "♥♥✦♥") {
   if (calm.matches || !r || !r.width) return;
   for (let i = 0; i < 10; i++) { const s = document.createElement("span"); s.className = "fx"; s.textContent = chars[i % chars.length];
-    s.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;color:${["#ff5c8a", "#ffb020", "#7c8cff"][i % 3]};--dx:${Math.round((Math.random() - .5) * 170)}px;--dy:${Math.round(-40 - Math.random() * 120)}px;--r:${Math.round((Math.random() - .5) * 120)}deg`;
+    s.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;color:${["#ea580c", "#f59e0b", "#a1a1aa"][i % 3]};--dx:${Math.round((Math.random() - .5) * 170)}px;--dy:${Math.round(-40 - Math.random() * 120)}px;--r:${Math.round((Math.random() - .5) * 120)}deg`;
     document.body.appendChild(s); s.addEventListener("animationend", () => s.remove()); }
 }
+let oldOpen = false, menu = null;  // "지난 데이트" box open; course card whose ⋯ (고치기·삭제) is open
 const openChk = new Set();  // which days' packing lists are open, so a re-render keeps them open
 function checklist(d, past) {
   const ck = (data.check || []).filter(x => x.date === d).sort((a, b) => a.createdAt - b.createdAt); if (past && !ck.length) return "";
@@ -270,15 +288,22 @@ function render() {
   data.course.slice().sort((a, b) => rank(a) - rank(b) || (a.date || "").localeCompare(b.date || "") || pos(a) - pos(b))
     .forEach(c => { const d = c.date || ""; days.has(d) || days.set(d, []); days.get(d).push(c); });
   const now = new Date().toTimeString().slice(0, 5);
-  const lc = [...days].map(([d, list]) => {
+  const dayHtml = ([d, list]) => {
     const r = rank(list[0]), sum = list.reduce((s, c) => s + (+c.cost || 0), 0);
     // on the day itself: the stop right after the last one whose time has passed
     const gone = list.reduce((k, c, i) => c.time && c.time < now ? i : k, -1), next = d === today() ? list[gone + 1] : null;
-    const pins = list.filter(c => GEO[geoQ(c)]).length;
+    const pins = list.filter(c => GEO[geoQ(c)]).length, G = next && GEO[geoQ(next)];
+    // Kakao /link/to/ starts the route from the phone's current position
+    const go = next ? `<a class="btn pri go" href="${G ? `https://map.kakao.com/link/to/${encodeURIComponent(G.n)},${G.y},${G.x}` : kakaoUrl(mapQ(next.title, regionOf(next)))}" target="_blank" rel="noopener">다음 ${esc(next.time || "")} ${esc(next.title)} · 지금 위치에서 길찾기 ›</a>` : "";
     return `<h2 class="day"><span>${d === today() ? "오늘 · " : ""}${dayLabel(d)}${r === 2 ? " · 지난 날" : ""}${sum ? ` <span class="cost">약 ${won(sum)}</span>` : ""}</span><span>${pins ? `<button type="button" class="btn" data-daymap="${d}" aria-pressed="${openMap === d}">지도</button> ` : ""}<button type="button" class="btn" data-share="${d}">공유</button></span></h2>`
-      + wxLine(d, list) + (openMap === d ? `<div class="dmap" id="dmap"></div>` : "")
+      + daySum(list) + wxLine(d, list) + go + (openMap === d ? `<div class="dmap" id="dmap"></div>` : "")
       + `<div class="tl">${list.map((c, i) => (i ? leg(list[i - 1], c) : "") + course(c, r === 2, c === next, i, list.length, new Set(list.map(regionOf)).size > 1) + (near && near.startsWith(c.id + "/") ? nearBox(c) : "")).join("")}</div>` + checklist(d, r === 2);
-  }).join("") || `<p class="muted">아직 코스가 없습니다. ‘+ 코스 추가’를 누르거나 찜 목록에서 ‘코스에 넣기’를 누르세요.</p>`;
+  };
+  // days already gone fold into one closed box at the bottom, latest first
+  const D = [...days], old = D.filter(([, l]) => rank(l[0]) === 2);
+  const lc = (D.filter(([, l]) => rank(l[0]) < 2).map(dayHtml).join("")
+    + (old.length ? `<details class="chkl olds" data-olds${oldOpen ? " open" : ""}><summary>지난 데이트 ${old.length}개</summary><div class="ckb">${old.reverse().map(dayHtml).join("")}</div></details>` : ""))
+    || `<p class="muted">아직 코스가 없습니다. ‘+ 코스 추가’를 누르거나 찜 목록에서 ‘코스에 넣기’를 누르세요.</p>`;
   // only touch the DOM when something changed, so an open map isn't rebuilt by every 30 s poll
   if (lc !== lastLc) {  // a half-typed packing item survives the other phone's change
     const a = document.activeElement, typing = a && a.closest && a.closest(".fk") ? [a.closest(".fk").dataset.day, a.value] : null;
@@ -345,7 +370,7 @@ function course(c, past, isNext, i, n, multi) {
     : g ? `<a class="btn" href="https://map.kakao.com/link/map/${encodeURIComponent(g.n)},${g.y},${g.x}" target="_blank" rel="noopener">지도</a>`
     : `<a class="btn" href="${naver(q)}" target="_blank" rel="noopener">네이버</a><a class="btn" href="${kakaoUrl(q)}" target="_blank" rel="noopener">카카오</a>`;
   return `<div class="card${past ? " past" : ""}${isNext ? " next" : ""}"><div class="item"><div class="t">${esc(c.time) || "–"}</div><div class="b"><div class="name">${esc(c.title)}${multi ? `<span class="tag">${esc(regionOf(c))}</span>` : ""}${isNext ? `<span class="tag">다음</span>` : ""}${p ? RSV[p.rsv] || "" : ""}</div>${+c.cost ? `<div class="cost">약 ${won(+c.cost)}</div>` : ""}${GEO[geoQ(c)] === 0 ? `<div class="cost">카카오맵에서 못 찾았어요. 가게 이름으로 고치면 길찾기가 생겨요.</div>` : ""}${c.memo ? `<div class="memo">${esc(c.memo)}</div>` : ""}</div><div class="mvs"><button type="button" class="btn mv" data-mv="${c.id}/-1" aria-label="위로"${i ? "" : " disabled"}>▲</button><button type="button" class="btn mv" data-mv="${c.id}/1" aria-label="아래로"${i < n - 1 ? "" : " disabled"}>▼</button></div></div>
-    <div class="acts">${map}${GEO[geoQ(c)] ? `<button type="button" class="btn" data-near="${c.id}/CE7" aria-pressed="${!!near && near.startsWith(c.id + "/")}">근처</button>` : ""}<span class="end"></span><button type="button" class="btn" data-edit="course/${c.id}">고치기</button>${delBtn("course", c.id)}</div></div>`;
+    <div class="acts">${map}${GEO[geoQ(c)] ? `<button type="button" class="btn" data-near="${c.id}/CE7" aria-pressed="${!!near && near.startsWith(c.id + "/")}">근처</button>` : ""}<span class="end"></span>${menu === c.id ? `<button type="button" class="btn" data-edit="course/${c.id}">고치기</button>${delBtn("course", c.id)}` : ""}<button type="button" class="btn" data-menu="${c.id}" aria-expanded="${menu === c.id}" aria-label="${menu === c.id ? "메뉴 닫기" : "고치기·삭제"}">${menu === c.id ? "닫기" : "⋯"}</button></div></div>`;
 }
 // item = edit that row; prefill = new row with some fields filled (from the wish list)
 function fill(col, item, prefill) {
@@ -440,7 +465,8 @@ document.addEventListener("click", async e => {
     try { await navigator.clipboard.writeText(text); msg("코스를 복사했습니다. 카톡에 붙여 넣으세요.", false); setTimeout(() => msg(""), 3000); } catch (e) { msg("복사하지 못했습니다."); }
   }
   else if (b.hasAttribute("data-cancel")) fill(b.closest("form").id === "fc" ? "course" : "places", null);
-  else if (b.dataset.edit) { const [c, id] = b.dataset.edit.split("/"); fill(c, data[c].find(x => x.id === id)); }
+  else if (b.dataset.menu) { menu = menu === b.dataset.menu ? null : b.dataset.menu; armed = null; render(); }
+  else if (b.dataset.edit) { const [c, id] = b.dataset.edit.split("/"); fill(c, data[c].find(x => x.id === id)); if (c === "course") { menu = null; render(); } }
   else if (b.dataset.del) { if (armed === b.dataset.del) { armed = null; const [c, id] = b.dataset.del.split("/"); del(c, id); } else { const a = armed = b.dataset.del; render(); setTimeout(() => { if (armed === a) { armed = null; render(); } }, 4000); } }
   else if (b.dataset.mv) {  // ▲▼: swap places with the neighbour in that day's timeline
     const [id, dir] = b.dataset.mv.split("/"), c = data.course.find(x => x.id === id); if (!c || busy) return;
@@ -502,7 +528,8 @@ document.addEventListener("submit", async e => {
   addingRegion = false; region = name; LS.set("seoulRegion", region); fill("course", null); fill("places", null); render();
 });
 // tick = been there; saved at once, put back if the save fails
-document.addEventListener("toggle", e => { const d = e.target.dataset && e.target.dataset.ckday; if (d !== undefined) e.target.open ? openChk.add(d) : openChk.delete(d); }, true);
+document.addEventListener("toggle", e => { const ds = e.target.dataset || {}, d = ds.ckday; if (d !== undefined) e.target.open ? openChk.add(d) : openChk.delete(d); if (ds.olds !== undefined && oldOpen !== e.target.open) { oldOpen = e.target.open; if (openMap !== null) { lastLc = null; render(); } } }, true);
+// a past day's map drawn while folded has no size: redraw on unfold. Only on a real change, since a re-inserted <details open> fires toggle again
 document.addEventListener("change", async e => {
   const ck = e.target.dataset && e.target.dataset.ck, x = ck && (data.check || []).find(y => y.id === ck);
   if (x) { const at = e.target.getBoundingClientRect(), on = e.target.checked; e.target.disabled = true; const {id: _, ...rest} = x;
