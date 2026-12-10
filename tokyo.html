@@ -588,7 +588,7 @@ dialog.psheet::before{content:"";position:sticky;top:0;display:block;width:40px;
 .tkwrap .field{padding-right:44px}
 .tkclear{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font-size:13px;z-index:1}
 .dayacts{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.nowlinks{gap:6px;margin-top:8px}
-.wx{margin:2px 0 10px;padding:9px 12px;border-radius:10px;background:var(--bg);font-size:14px;line-height:1.45}.wx b{font-weight:600}.wx.wet{background:#fff3e6}
+.wx{margin:2px 0 10px;padding:9px 12px;border-radius:10px;background:var(--bg);font-size:14px;line-height:1.45}.wx b{font-weight:600}.wx.wet{background:#fff3e6}.wxhome{background:#fff;border-radius:16px;padding:8px 10px}.wxhome .wx{margin:0;background:none;padding:7px 6px}.wxhome .wx.wet{background:#fff3e6;border-radius:10px}
 .flline{display:flex;align-items:center;gap:8px;margin:2px 0 10px;padding:9px 12px;border-radius:10px;background:var(--bg);font-weight:600;font-size:14px}
 .flline .ic{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .bk-h{font-size:14px;margin:14px 0 6px}
@@ -919,7 +919,12 @@ const delBtn = path => readOnly ? "" : `<button class="x" data-del="${path}" ari
 /* ---------- forecast for a trip day at its first pinned stop (Open-Meteo: free, no key, 16 days ahead; same as the 국내 page) ---------- */
 const WX = {};
 const WXI = c => c === 0 ? "맑음" : c <= 2 ? "구름 조금" : c === 3 ? "흐림" : c <= 48 ? "안개" : c <= 67 || (c >= 80 && c <= 82) ? "비" : c <= 77 || c === 85 || c === 86 ? "눈" : "뇌우";
-function wxLine(d, p){
+// a day that moves far (Tokyo -> Fuji-Q) gets the start and the end place's forecast
+function wxDay(d, hotel){
+  const ps = dayItems(d).map(i => placeById(i.placeId)).filter(p => p && p.lat != null), a = ps[0] || hotel, z = ps.at(-1);
+  return a && z && z !== a && km(a, z) > 30 ? wxLine(d, a, (area(a.area) || {}).name || a.name) + wxLine(d, z, (area(z.area) || {}).name || z.name) : wxLine(d, a);
+}
+function wxLine(d, p, where){
   const ahead = Math.round((new Date(d + "T00:00") - new Date(todayKey() + "T00:00")) / 864e5);
   if (!p || p.lat == null || ahead < 0 || ahead > 15) return "";
   const k = `latitude=${(+p.lat).toFixed(2)}&longitude=${(+p.lng).toFixed(2)}`;
@@ -930,7 +935,7 @@ function wxLine(d, p){
   const label = WXI(w.weather_code[i]), pr = w.precipitation_probability_max[i], lo = Math.round(w.temperature_2m_min[i]), hi = Math.round(w.temperature_2m_max[i]);
   const snow = label === "눈", wet = !snow && (pr >= 50 || label === "비" || label === "뇌우");
   const tip = snow ? " · 눈 예보: 미끄럼 조심, 교통 지연 가능" : wet ? " · 우산 챙기기" : lo <= 0 ? " · 영하: 장갑·핫팩" : "";
-  return `<div class="wx${wet || snow ? " wet" : ""}"><b>예보 ${label} ${lo}° ~ ${hi}°</b>${pr != null ? ` · 비 ${pr}%` : ""}${tip}</div>`;
+  return `<div class="wx${wet || snow ? " wet" : ""}">${where ? `${esc(String(where).replace(/\s*\(.*$/, ""))} · ` : ""}<b>예보 ${label} ${lo}° ~ ${hi}°</b>${pr != null ? ` · 비 ${pr}%` : ""}${tip}</div>`;
 }
 
 /* ---------- views ---------- */
@@ -949,7 +954,7 @@ function viewPlan(){
   <section class="sheet">
     <div class="dayhead"><div class="grow"><h2><span class="d">${esc(day.label)}요일</span></h2><div class="muted">${items.length ? `일정 ${items.length}개` : "일정 없음"}${day.tip ? ` · ${esc(day.tip)}` : ""}</div></div>
       <div class="dayacts">${route ? `<a class="btn soft" href="${route}" target="_blank" rel="noopener">구글맵으로 동선 보기</a>` : ""}<a class="btn soft sm" href="${bigMapUrl(ui.day)}" target="_blank" rel="noopener" title="16일 전부터 예보가 나옵니다">날씨</a></div></div>
-    ${wxLine(ui.day, items.map(i => placeById(i.placeId)).find(p => p && p.lat != null) || hotel)}
+    ${wxDay(ui.day, hotel)}
     ${flFor(ui.day).map(f => `<div class="flline">${ico("plane")}<span>${esc(flLine(f))}</span></div>`).join("")}
     ${items.length ? `<ol class="stops">${items.map((i, n) => {
       const p = placeById(i.placeId);
@@ -1014,7 +1019,7 @@ const dayItems = d => S.plan.filter(i => i.day === d).sort((a,b) => (a.time || "
 function viewHome(){
   const t = todayKey(), i = DAYS.findIndex(x => x.d === t);
   if (i >= 0) { ui.day = t;  // so the 일정 tab opens on today
-    return `${nowCard(dayItems(t), t, true)}<section class="count trip"><span class="lead">여행 ${i + 1}일째</span><b class="days">${DAYS[i].m}</b><span class="when">${DAYS[i].dow}요일</span></section>`; }
+    return `${nowCard(dayItems(t), t, true)}${(w => w ? `<section class="wxhome" aria-label="오늘 예보">${w}</section>` : "")(wxDay(t, placeById(S.meta.hotelId)))}<section class="count trip"><span class="lead">여행 ${i + 1}일째</span><b class="days">${DAYS[i].m}</b><span class="when">${DAYS[i].dow}요일</span></section>`; }
   const start = new Date(2027, 0, 15), t0 = new Date(); t0.setHours(0, 0, 0, 0);
   const left = Math.round((start - t0) / 864e5);
   if (left <= 0) return `<section class="count"><span class="lead">다녀왔어요</span><b class="days small">도쿄 4박 5일</b><a class="btn soft" href="#money">이번 여행에 쓴 돈 보기</a></section>`;
@@ -1925,7 +1930,7 @@ function viewTodo(){
   <div class="muted build">앱 버전 ${BUILD} · 화면이 예전 그대로면 아래로 당겨 새로고침<br>크롬 <b>⋮ → 홈 화면에 추가</b>로 아이콘을 만들어 두면 편해요</div>`;
 }
 
-const BUILD = "12/10 06:00";  // bump on every publish
+const BUILD = "12/10 07:00";  // bump on every publish
 const isKRW = e => e.cur === "KRW";  // rows without cur are yen (older rows)
 const wonTxt = v => Math.round(Number(v) || 0).toLocaleString("ko-KR") + "원";
 // travel ledger: the two of us share one wallet, so no who-owes-whom. Yen and won add up via the typed rate.

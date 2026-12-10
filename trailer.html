@@ -70,18 +70,19 @@ const DAYS = ["2027-01-15", "2027-01-16", "2027-01-17", "2027-01-18", "2027-01-1
 const DOW = "일월화수목금토";
 const APP = "tokyo.html#home";
 
+// The plan keeps changing: online, read the shared rows first (3 s at most), so an edit on the other phone shows up even if the app wasn't opened since.
 async function loadTrip() {
   let c = null; try { c = JSON.parse(localStorage.getItem("cache")); } catch (e) {}
-  if (c && Array.isArray(c.plan) && c.plan.length) return c;
+  const local = c && Array.isArray(c.plan) && c.plan.length ? c : null;
   let key = null; try { key = localStorage.getItem("tripKey"); } catch (e) {}
-  if (!key || !CFG) return null;
+  if (!key || !CFG || !navigator.onLine) return local;
   try {
-    const r = await fetch(CFG.url.replace(/\/$/, "") + "/rest/v1/docs?select=col,id,data&col=in.(plan,places,meta)", {headers: {apikey: CFG.anonKey, authorization: "Bearer " + CFG.anonKey, "x-trip": key}});
-    if (!r.ok) return null;
+    const r = await fetch(CFG.url.replace(/\/$/, "") + "/rest/v1/docs?select=col,id,data&col=in.(plan,places,meta)", {headers: {apikey: CFG.anonKey, authorization: "Bearer " + CFG.anonKey, "x-trip": key}, signal: AbortSignal.timeout(3000)});
+    if (!r.ok) return local;
     const o = {plan: [], places: [], meta: {}};
     (await r.json()).forEach(x => { if (x.col === "meta") o.meta = x.data; else o[x.col].push({id: x.id, ...x.data}); });
-    return o;
-  } catch (e) { return null; }
+    return o.plan.length ? o : local;
+  } catch (e) { return local; }
 }
 
 /* ---------- map: 1 unit = 1 km around Ginza; past 14 km distances shrink so Fuji and Narita fit on the table ---------- */
@@ -110,7 +111,7 @@ function buildStory(trip) {
       if (!ll && /후지큐 하이랜드/.test(i.title)) ll = LM.fujiq;
       if (ll) { const v = proj(...ll); if (!stops.length || Math.hypot(stops.at(-1).v[0] - v[0], stops.at(-1).v[1] - v[1]) > .05) stops.push({i, v, ll}); }
     }
-    if (!stops.length) stops.push({i: null, v: proj(...[LM.scramble, LM.gate, LM.hp, LM.fujiq, LM.narita][n])});
+    if (!stops.length) stops.push({i: null, v: (h => h && h.lat != null ? proj(h.lat, h.lng) : proj(...C0))(P.get(hotel))});  // no pin that day: the hotel, else Ginza
     const show = items.filter(i => i.time && (!quiet(i.title) || /나리타 도착/.test(i.title))).slice(0, 5);
     // the day 이룸 lands: 재하 waits at the hotel, she comes in from Narita (plan row "이룸 나리타 도착, 합류")
     const hp = P.get(hotel), meet = hp && hp.lat != null && items.some(i => /나리타 도착|합류/.test(i.title) && /이룸/.test(i.title)) ? proj(hp.lat, hp.lng) : null;
