@@ -108,7 +108,7 @@ function buildStory(trip) {
       let ll = p && p.lat != null && p.id !== hotel && !quiet(i.title) ? [p.lat, p.lng] : null;
       if (!ll && /나리타 출발|ZE\d/.test(i.title)) ll = LM.narita;
       if (!ll && /후지큐 하이랜드/.test(i.title)) ll = LM.fujiq;
-      if (ll) { const v = proj(...ll); if (!stops.length || Math.hypot(stops.at(-1).v[0] - v[0], stops.at(-1).v[1] - v[1]) > .05) stops.push({i, v}); }
+      if (ll) { const v = proj(...ll); if (!stops.length || Math.hypot(stops.at(-1).v[0] - v[0], stops.at(-1).v[1] - v[1]) > .05) stops.push({i, v, ll}); }
     }
     if (!stops.length) stops.push({i: null, v: proj(...[LM.scramble, LM.gate, LM.hp, LM.fujiq, LM.narita][n])});
     const show = items.filter(i => i.time && (!quiet(i.title) || /나리타 도착/.test(i.title))).slice(0, 5);
@@ -127,6 +127,24 @@ function endCopy(story) {
   if (left > 0) return {big: `D-<em>${left}</em>`, line};
   if (left > -5) return {big: "여행 중", line: "오늘 일정은 앱에서"};
   return {big: "다녀왔어요", line: "도쿄 4박 5일"};
+}
+
+/* ---------- forecast (Open-Meteo, no key, 16 days ahead): the real weather of each day, when it exists ---------- */
+async function loadWx(story) {
+  const ahead = Math.round((new Date(DAYS[0] + "T00:00") - new Date(new Date().toDateString())) / 864e5);
+  if (ahead > 15 || ahead < -4) return;
+  const spot = ch => { const s = ch.stops.find(x => x.ll); return s ? s.ll : [35.675, 139.77]; };
+  const keys = [...new Set(story.map(ch => spot(ch).map(v => (+v).toFixed(2)).join(",")))];
+  const got = {};
+  await Promise.all(keys.map(k => { const [a, b] = k.split(",");
+    return fetch(`https://api.open-meteo.com/v1/forecast?latitude=${a}&longitude=${b}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Asia%2FTokyo&forecast_days=16`)
+      .then(r => r.ok ? r.json() : null).then(j => { if (j && j.daily) got[k] = j.daily; }, () => {}); }));
+  story.forEach(ch => { const w = got[spot(ch).map(v => (+v).toFixed(2)).join(",")], i = w ? w.time.indexOf(ch.d) : -1; if (i < 0) return;
+    const c = w.weather_code[i], pr = w.precipitation_probability_max[i] ?? 0;
+    const kind = (c >= 71 && c <= 77) || c === 85 || c === 86 ? "snow" : (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95 || pr >= 60 ? "rain" : null;
+    const label = kind === "snow" ? "눈" : kind === "rain" ? "비" : c === 0 ? "맑음" : c <= 2 ? "구름 조금" : c === 3 ? "흐림" : "안개";
+    ch.wx = {kind, text: `예보 ${label} ${Math.round(w.temperature_2m_min[i])}°~${Math.round(w.temperature_2m_max[i])}°`}; });
+  lastCap = -2;  // redraw the caption with the forecast
 }
 
 /* ---------- sound: an original music-box tune in D pentatonic, played by WebAudio ---------- */
@@ -178,7 +196,7 @@ function drawCap(seg, u) {
   const ch = story[seg.s.n];
   if (lastCap !== seg.s.n) {
     lastCap = seg.s.n; lastNow = -1; const p = dateParts(ch.d);
-    cap.innerHTML = `<p class="k">${ch.n + 1}일째</p><h1>${p.m}.${p.day}<small>${p.w}요일</small></h1><ol>${ch.show.map(i => `<li><span>${esc(i.time)}</span>${esc(short(i.title))}</li>`).join("") || `<li class="on">아직 일정이 없어요</li>`}</ol>`;
+    cap.innerHTML = `<p class="k">${ch.n + 1}일째${ch.wx ? ` · ${esc(ch.wx.text)}` : ""}</p><h1>${p.m}.${p.day}<small>${p.w}요일</small></h1><ol>${ch.show.map(i => `<li><span>${esc(i.time)}</span>${esc(short(i.title))}</li>`).join("") || `<li class="on">아직 일정이 없어요</li>`}</ol>`;
   }
   const lis = [...cap.querySelectorAll("li")], n = lis.length;
   lis.forEach((li, k) => li.classList.toggle("on", u > .06 + k * .07));
@@ -375,6 +393,19 @@ async function three() {
   const jae = pawn(JM), irum = pawn(RM), tJ = new THREE.Vector3(), tR = new THREE.Vector3(), side = new THREE.Vector3();
   let pawnSeg = -1, met = false;
 
+  // night sky: stars and a paper moon, faded in by light()
+  const starGeo = new THREE.BufferGeometry(), sp = [];
+  for (let k = 0; k < 700; k++) { const a = rnd() * 6.28, e = .08 + rnd() * 1.3, r = 120; sp.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); }
+  starGeo.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false}));
+  const moon = new THREE.Mesh(new THREE.CircleGeometry(4, 32), new THREE.MeshBasicMaterial({color: 0xfff6e0, transparent: true, opacity: 0, fog: false}));
+  const sky0 = new THREE.Group(); sky0.add(stars, moon); moon.position.set(-60, 55, -80); moon.lookAt(0, 0, 0); scene.add(sky0);
+  // weather: paper snow or rain in a box that travels with the camera's target
+  const WN = 900, wxPos = new Float32Array(WN * 6), wxGeo = new THREE.BufferGeometry();
+  for (let k = 0; k < WN; k++) { wxPos[k * 6] = (rnd() - .5) * 8; wxPos[k * 6 + 1] = rnd() * 5; wxPos[k * 6 + 2] = (rnd() - .5) * 8; }
+  wxGeo.setAttribute("position", new THREE.BufferAttribute(wxPos, 3));
+  const wx = new THREE.LineSegments(wxGeo, new THREE.LineBasicMaterial({color: 0xffffff, transparent: true, opacity: .85})); wx.visible = false; wx.frustumCulled = false; scene.add(wx);
+
   // clouds for the opening descent
   const clouds = new THREE.Group(); scene.add(clouds);
   for (let k = 0; k < 26; k++) { const c = new THREE.Group(); for (let j = 0; j < 4; j++) add(new THREE.IcosahedronGeometry(.8 + rnd() * 1.1, 0), M.snow, (rnd() - .5) * 3, (rnd() - .5) * .6, (rnd() - .5) * 2, c, false);
@@ -414,6 +445,7 @@ async function three() {
     scene.background = sky; scene.fog.color.copy(sky);
     hemi.intensity = 1.7 - n * 1.05; sun.intensity = 2.2 - n * 1.8; sun.color.setHSL(.6 - n * .02, n * .35, .9 - n * .2);
     const ang = (hour - 6) / 12 * Math.PI; sun.position.set(focus.x + Math.cos(ang) * 10, 4 + Math.max(0, Math.sin(ang)) * 10, focus.z + 6); sun.target.position.copy(focus);
+    stars.material.opacity = Math.max(0, n * 1.2 - .2); moon.material.opacity = Math.max(0, n * 1.3 - .3); sky0.position.copy(camera.position);
     cityMat.emissiveIntensity = n * 1.1; M.accent.emissiveIntensity = n * .9; JM.emissiveIntensity = n * .55; RM.emissiveIntensity = .25 + n * .7;
     M.water.color.setRGB(.84 - n * .74, .86 - n * .75, .89 - n * .73); M.table.color.setRGB(1 - n * .66, 1 - n * .65, 1 - n * .6);
   }
@@ -489,6 +521,12 @@ async function three() {
       POP.uFocus.value.set(-5, 0, 1); POP.uR.value += (40 - POP.uR.value) * Math.min(1, dt * 2);
     }
     if (seg.s.k !== "intro") clouds.visible = false;
+    { const w = seg.s.k === "day" && story[seg.s.n].wx, kind = w && w.kind; wx.visible = !!kind && !calm;
+      if (kind) { const snow = kind === "snow", vy = snow ? .55 : 4.5, len = snow ? .025 : .14; wx.position.set(camLook.x, 0, camLook.z); wx.material.opacity = snow ? .9 : .7; wx.material.color.setHex(snow ? 0xffffff : 0x6b7385);  // rain reads as grey strokes on white paper
+        for (let k = 0; k < WN; k++) { const o = k * 6; let y = wxPos[o + 1] - vy * dt; if (y < 0) y += 5;
+          const sw = snow ? Math.sin(clock * 1.3 + k) * .002 : 0; wxPos[o] += sw; wxPos[o + 1] = y;
+          wxPos[o + 3] = wxPos[o] + (snow ? .02 : .01); wxPos[o + 4] = y + len; wxPos[o + 5] = wxPos[o + 2]; }
+        wxGeo.attributes.position.needsUpdate = true; } }
     if (seg.s.k !== "day") { jae.visible = irum.visible = false; pawnSeg = -1; }
     if (seg.s.k !== "day" || seg.s.n !== 4) { plane.position.copy(planeFrom); plane.rotation.z = 0; }
     // chapters before the current one stay drawn, later ones disappear (going back works)
@@ -519,6 +557,7 @@ async function three() {
 const gl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 story = buildStory(await loadTrip());
+loadWx(story);
 window.__story = story;  // read by the browser test
 if (!gl || calm) slides();
 else three().catch(e => { console.warn("3D 실패, 슬라이드로", e); document.querySelector("canvas")?.remove(); slides(); });
