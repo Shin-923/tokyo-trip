@@ -36,7 +36,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .btn{font:600 15px/1 var(--f);padding:14px 18px;border-radius:12px;border:1px solid #ffffff50;background:#0005;color:#fff;cursor:pointer;text-decoration:none}
 .btn.pri{background:#fff;color:var(--ink);border-color:#fff}
 .btn:focus-visible,.x:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.hint{position:absolute;left:0;right:56px;top:calc(env(safe-area-inset-top,0px) + 24px);text-align:center;font-size:12px;color:#52525b;transition:opacity 1s}
+.hint{position:absolute;left:12px;right:108px;top:calc(env(safe-area-inset-top,0px) + 24px);text-align:center;font-size:12px;color:#52525b;transition:opacity 1s}
 .load{position:fixed;inset:0;display:grid;place-content:center;font-size:14px;color:#ffffff90;transition:opacity .6s}
 .load.gate{place-content:end center;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16vh);text-align:center;color:#3f3f46;z-index:2;pointer-events:none}
 .play{pointer-events:auto;font:600 17px/1 var(--f);padding:16px 30px;border-radius:999px;border:0;background:var(--ink);color:#fff;cursor:pointer;min-height:52px}
@@ -173,6 +173,7 @@ const Sound = (() => {
     pause(p) { if (ac) p ? ac.suspend() : ac.resume(); },
     chime(two) { if (!ac || ac.state !== "running") return; const t = ac.currentTime + .02; bell(t, 86, .07, 1.2); if (two) bell(t + .12, 90, .07, 1.4); },
     end() { if (!ac) return; clearInterval(timer); const t = ac.currentTime + .05; [62, 66, 69, 74, 78].forEach((n, k) => bell(t + k * .09, n, .12, 3)); },
+    state: () => ac ? ac.state : "none",
     toggle() { on = !on; if (out) out.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, .05); return on; },
   };
 })();
@@ -227,7 +228,7 @@ function bindControls(onRestart) {
   addEventListener("keydown", e => { if (e.key === "Escape") location.href = APP; else if (e.key === "ArrowRight") jump(segAt(T).i + 1); else if (e.key === "ArrowLeft") jump(segAt(T).i - 1); else if (e.key === " ") { paused = !paused; e.preventDefault(); } });
   $("#x").addEventListener("click", () => { if (started) location.href = APP; });
   $("#end").addEventListener("click", e => { if (e.target.id === "again") { onRestart && onRestart(); jump(0); Sound.start(); } });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { paused = true; Sound.pause(true); } else if (!held) paused = false; });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { paused = wasPaused = true; Sound.pause(true); } else if (!held) paused = false; });  // wasPaused too: the loop sleeps while hidden, so the change back is seen on return
 }
 function tickUI(dt) {
   if (!paused && !ended) T = Math.min(T_END, T + dt);
@@ -565,7 +566,7 @@ const gl = (() => { try { const c = document.createElement("canvas"); return !!(
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 story = buildStory(await loadTrip());
 loadWx(story);
-window.__story = story;  // read by the browser test
+window.__story = story; window.__snd = Sound.state;  // read by the browser test
 if (!gl || calm) slides();
 else three().catch(e => { console.warn("3D 실패, 슬라이드로", e); document.querySelector("canvas")?.remove(); slides(); });
 </script>
