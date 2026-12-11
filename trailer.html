@@ -12,7 +12,20 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:#0e0e10;color:#fff;font-family:var(--f);overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-.ui{position:fixed;inset:0;pointer-events:none}
+.ui{position:fixed;inset:0;pointer-events:none;touch-action:none;-webkit-touch-callout:none}
+/* hold = pause, like stories: everything but the progress bars steps aside */
+.ui .scrim,.ui .cap,.ui .hint,.ui .x,.ui .snd,.ui .title{transition:opacity .2s}
+.ui.held.walk .cap,.ui.held.walk .scrim{opacity:1!important}  /* 미리 걷기: hold is for reading the card */
+/* the stop card sits on its own dark panel: the paper scene behind it is white */
+.cap.card{left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);background:#18181be6;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:18px;padding:14px 14px 12px}
+.cap.card .facts li{opacity:1;transform:none;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.cap .st{display:flex;gap:10px;align-items:baseline;font-size:24px;line-height:1.25;font-weight:600;margin:2px 0 10px}
+.cap .st span{flex:none;font-size:16px;font-weight:500;color:#ffffffb0;font-variant-numeric:tabular-nums}
+.cap .facts{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:4px;font-size:14px;line-height:1.45;color:#ffffffd8}
+.cap .bad{color:#fdba74}
+.cap .mv{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px;line-height:1.4;background:#ffffff1f;border-radius:12px;padding:6px 6px 6px 12px}
+.btn.sm{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;font-size:14px}
+.ui.held .scrim,.ui.held .cap,.ui.held .hint,.ui.held .x,.ui.held .snd,.ui.held .title{opacity:0!important}
 .bars{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;gap:4px}
 .bars i{flex:1;height:3px;border-radius:2px;background:#ffffff40;overflow:hidden}.bars i b{display:block;height:100%;width:0;background:#fff}
 .x{pointer-events:auto;position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 20px);width:44px;height:44px;border:0;border-radius:50%;background:#0006;color:#fff;font:400 22px/1 var(--f);cursor:pointer}
@@ -68,7 +81,10 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const DAYS = ["2027-01-15", "2027-01-16", "2027-01-17", "2027-01-18", "2027-01-19"];
 const DOW = "일월화수목금토";
-const APP = "tokyo.html#home";
+// ?day=2027-01-16 → 미리 걷기: that day only, one stop at a time with hours, warnings and the way to the next stop
+const WALK_D = new URLSearchParams(location.search).get("day");
+const WALK = DAYS.includes(WALK_D) ? {n: DAYS.indexOf(WALK_D)} : null;
+const APP = WALK ? "tokyo.html#plan" : "tokyo.html#home";
 
 // The plan keeps changing: online, read the shared rows first (3 s at most), so an edit on the other phone shows up even if the app wasn't opened since.
 async function loadTrip() {
@@ -98,20 +114,25 @@ const LM = {tower: [35.6586, 139.7454], skytree: [35.7101, 139.8107], scramble: 
 /* ---------- the story: one chapter per day, stops = the day's places that have a pin ---------- */
 const hm = t => /^\d\d:\d\d/.test(t || "") ? +t.slice(0, 2) + +t.slice(3, 5) / 60 : null;
 const quiet = t => /숙소|쉬기|체크인|체크아웃|짐 찾|짐 맡|합류/.test(t);  // logistics: kept out of the captions and the camera path
+const i_ok = i => !!(i && i.time);  // 미리 걷기 shows the rows that have a time
 const short = t => t.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
 function buildStory(trip) {
   const P = new Map(((trip && trip.places) || []).map(p => [p.id, p])), hotel = trip && trip.meta && trip.meta.hotelId;
   return DAYS.map((d, n) => {
     const items = ((trip && trip.plan) || []).filter(i => i.day === d).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
-    const stops = [];
+    // seq: every timed row of the day in time order, hung on the stop the camera is at, for 미리 걷기 (pin = this row moves the camera)
+    const stops = [], pending = [];
+    const hang = e => { if (!i_ok(e.i)) return; if (stops.length) stops.at(-1).seq.push(e); else pending.push(e); };
     for (const i of items) {
       const p = P.get(i.placeId);
       let ll = p && p.lat != null && p.id !== hotel && !quiet(i.title) ? [p.lat, p.lng] : null;
       if (!ll && /나리타 출발|ZE\d/.test(i.title)) ll = LM.narita;
       if (!ll && /후지큐 하이랜드/.test(i.title)) ll = LM.fujiq;
-      if (ll) { const v = proj(...ll); if (!stops.length || Math.hypot(stops.at(-1).v[0] - v[0], stops.at(-1).v[1] - v[1]) > .05) stops.push({i, v, ll}); }
+      const kind = ll ? "pin" : (p && p.lat != null) || quiet(i.title) ? "here" : "nopin";  // here: hotel and logistics rows, nopin: no place linked
+      if (ll) { const v = proj(...ll); if (!stops.length || Math.hypot(stops.at(-1).v[0] - v[0], stops.at(-1).v[1] - v[1]) > .05) { stops.push({i, v, ll, p, seq: [...pending.splice(0), ...(i_ok(i) ? [{i, p, kind}] : [])]}); continue; } }
+      hang({i, p, kind});
     }
-    if (!stops.length) stops.push({i: null, v: (h => h && h.lat != null ? proj(h.lat, h.lng) : proj(...C0))(P.get(hotel))});  // no pin that day: the hotel, else Ginza
+    if (!stops.length) stops.push({i: null, v: (h => h && h.lat != null ? proj(h.lat, h.lng) : proj(...C0))(P.get(hotel)), seq: pending.splice(0)});  // no pin that day: the hotel, else Ginza
     const show = items.filter(i => i.time && (!quiet(i.title) || /나리타 도착/.test(i.title))).slice(0, 5);
     // the day 이룸 lands: 재하 waits at the hotel, she comes in from Narita (plan row "이룸 나리타 도착, 합류")
     const hp = P.get(hotel), meet = hp && hp.lat != null && items.some(i => /나리타 도착|합류/.test(i.title) && /이룸/.test(i.title)) ? proj(hp.lat, hp.lng) : null;
@@ -180,8 +201,37 @@ const Sound = (() => {
 
 /* ---------- timeline: intro, five days, outro ---------- */
 const INTRO = 4.5, DAY = 7.5;
-const SEG = [{k: "intro", len: INTRO}, ...DAYS.map((d, n) => ({k: "day", n, len: DAY})), {k: "outro", len: 4}];
-const T_END = SEG.reduce((s, x) => s + x.len, 0);
+let SEG = [{k: "intro", len: INTRO}, ...DAYS.map((d, n) => ({k: "day", n, len: DAY})), {k: "outro", len: 4}];
+let T_END = SEG.reduce((s, x) => s + x.len, 0);
+const STOP = 4.5;  // seconds per stop in 미리 걷기 (hold to read longer)
+function setWalk() {
+  if (!WALK) return; const ch = story[WALK.n];
+  ch.walk = ch.stops.flatMap((s, j) => s.seq.map((e, q) => ({j, q, ...e})));
+  SEG = [{k: "intro", len: 2.2}, ...(ch.walk.length ? ch.walk : [{j: 0, q: 0}]).map((w, x) => ({k: "stop", n: WALK.n, j: w.j, q: w.q, x, len: STOP})), {k: "outro", len: 2.5}];
+  T_END = SEG.reduce((s, x) => s + x.len, 0);
+  const pd = dateParts(ch.d), real = ch.walk.length;
+  $("#title").innerHTML = `<div><h1>${pd.m}.${pd.day} ${pd.w}요일</h1><p>미리 걷기 · ${real ? `일정 ${real}개` : "시간이 적힌 일정 없음"}</p></div>`;
+  $("#ui").classList.add("walk");
+}
+const kmLL = (a, b) => { const r = Math.PI / 180, h = Math.sin((b[0] - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+// one stop: only what the trip data already says (no new rules); travel is the app's rough guess, the map link has the real route
+function stopCard(ch, x) {
+  const w = ch.walk[x], pd = dateParts(ch.d), dow = new Date(ch.d + "T12:00").getDay(), facts = [];
+  if (!w) return `<p class="k">${pd.m}.${pd.day} ${pd.w}요일 · 미리 걷기</p><h2 class="st">시간이 적힌 일정이 없어요</h2>`;
+  const i = w.i, p = w.p || {}, s = ch.stops[w.j], nw = ch.walk[x + 1];
+  if (p.open || p.close) facts.push(`영업 ${esc(p.open || "")} ~ ${esc(p.close || "")}${p.closeLabel ? ` (${esc(p.closeLabel)})` : ""}`);
+  if (Array.isArray(p.closedDow) && p.closedDow.length) facts.push(p.closedDow.includes(dow) ? `<b class="bad">이 날(${DOW[dow]}요일)이 정기휴무로 저장돼 있어요</b>` : `정기휴무 ${p.closedDow.map(d => DOW[d]).join("·")}요일`);
+  if (i.warn) facts.push(`<span class="bad">${esc(i.warn)}</span>`);
+  if (i.memo) facts.push(esc(String(i.memo).split("\n")[0].slice(0, 90)));
+  if (w.kind === "nopin") facts.push("앱에서 장소가 연결되지 않아 지도 위치는 그대로예요");
+  let move = "이 날 마지막 일정", go = "";
+  const nx = nw && nw.j !== w.j && ch.stops[nw.j];
+  if (nw && !nx) move = `다음 · ${esc(nw.i.time)} ${esc(short(nw.i.title))}`;
+  if (nx && s.ll && nx.ll) { const d = kmLL(s.ll, nx.ll), walk = d <= 1.2;
+    move = `다음 · ${esc(short(nx.i ? nx.i.title : ""))}<br>${d < .1 ? "바로 옆" : walk ? `도보 약 ${Math.max(1, Math.round(d * 1300 / 80))}분` : d <= 30 ? `지하철·택시 (직선 ${d.toFixed(1)}km)` : `장거리 약 ${Math.round(d)}km · 일정의 버스·기차 확인`}`;
+    go = `<a class="btn sm" href="https://www.google.com/maps/dir/?api=1&origin=${s.ll[0]},${s.ll[1]}&destination=${nx.ll[0]},${nx.ll[1]}&travelmode=${walk ? "walking" : "transit"}" target="_blank" rel="noopener">길찾기</a>`; }
+  return `<p class="k">${pd.m}.${pd.day} ${pd.w}요일 · 미리 걷기 ${x + 1}/${ch.walk.length}</p><h2 class="st">${i.time ? `<span>${esc(i.time)}</span>` : ""}${esc(short(i.title || "지도에 표시된 장소가 없어요"))}</h2>${facts.length ? `<ul class="facts">${facts.map(f => `<li>${f}</li>`).join("")}</ul>` : ""}<div class="mv"><span>${move}</span>${go}</div>`;
+}
 const segAt = t => { let a = 0; for (let i = 0; i < SEG.length; i++) { if (t < a + SEG[i].len || i === SEG.length - 1) return {i, s: SEG[i], u: Math.min(1, Math.max(0, (t - a) / SEG[i].len)), a}; a += SEG[i].len; } };
 const segStart = i => SEG.slice(0, i).reduce((s, x) => s + x.len, 0);
 const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
@@ -194,6 +244,8 @@ function drawBars(t) {
 }
 function drawCap(seg, u) {
   const cap = $("#cap");
+  cap.classList.toggle("card", seg.s.k === "stop");
+  if (seg.s.k === "stop") { if (lastCap !== 100 + seg.i) { lastCap = 100 + seg.i; cap.innerHTML = stopCard(story[seg.s.n], seg.s.x); Sound.chime(); } return; }
   if (seg.s.k !== "day") { if (lastCap !== -1) { cap.innerHTML = ""; lastCap = -1; } return; }
   const ch = story[seg.s.n];
   if (lastCap !== seg.s.n) {
@@ -209,8 +261,9 @@ function drawCap(seg, u) {
   if (now !== lastNow) { if (lastNow !== -1 || now > 0) Sound.chime(); lastNow = now; lis.forEach((li, k) => li.classList.toggle("now", k === now)); }
 }
 function showEnd() {
-  const e = endCopy(story), end = $("#end");
-  end.innerHTML = `<div><div class="dd">${e.big}</div><p>${e.line}</p><div class="row"><button type="button" class="btn" id="again">다시 보기</button><a class="btn pri" href="${APP}">앱으로</a></div></div>`;
+  const w = WALK && story[WALK.n], pd = w && dateParts(w.d);
+  const e = w ? {big: `${pd.m}.${pd.day}`, line: "미리 걷기 끝. 시간과 메모는 일정 탭에서 다시 확인하세요"} : endCopy(story), end = $("#end");
+  end.innerHTML = `<div><div class="dd">${e.big}</div><p>${e.line}</p><div class="row"><button type="button" class="btn" id="again">다시 보기</button><a class="btn pri" href="${APP}">${w ? "일정으로" : "앱으로"}</a></div></div>`;
   end.hidden = false; $("#again").focus({preventScroll: true}); Sound.end();
 }
 
@@ -220,11 +273,14 @@ function jump(i) { T = segStart(Math.max(0, Math.min(SEG.length - 1, i))) + .001
 function bindControls(onRestart) {
   const ui = $("#ui");
   ui.style.pointerEvents = "auto";
-  ui.addEventListener("pointerdown", e => { if (e.target.closest("button,a,.end")) return; held = false; holdTimer = setTimeout(() => { held = paused = true; }, 260); });
+  const hold = on => { held = on; ui.classList.toggle("held", on); };
+  ui.addEventListener("pointerdown", e => { if (e.target.closest("button,a,.end")) return; try { ui.setPointerCapture(e.pointerId); } catch (x) {}  // the release always comes back here
+    held = false; holdTimer = setTimeout(() => { hold(true); paused = true; }, 260); });
+  ui.addEventListener("contextmenu", e => e.preventDefault());  // long press: no phone menu
   ui.addEventListener("pointerup", e => { if (e.target.closest("button,a,.end")) return; clearTimeout(holdTimer);
-    if (held) { paused = held = false; return; }
+    if (held) { paused = false; hold(false); return; }
     const seg = segAt(T); jump(e.clientX < innerWidth / 3 ? (seg.u < .15 ? seg.i - 1 : seg.i) : seg.i + 1); $("#hint").style.opacity = 0; });
-  ui.addEventListener("pointercancel", () => { clearTimeout(holdTimer); paused = held = false; });
+  ui.addEventListener("pointercancel", () => { clearTimeout(holdTimer); if (held) { paused = false; hold(false); } });
   addEventListener("keydown", e => { if (e.key === "Escape") location.href = APP; else if (e.key === "ArrowRight") jump(segAt(T).i + 1); else if (e.key === "ArrowLeft") jump(segAt(T).i - 1); else if (e.key === " ") { paused = !paused; e.preventDefault(); } });
   $("#x").addEventListener("click", () => { if (started) location.href = APP; });
   $("#end").addEventListener("click", e => { if (e.target.id === "again") { onRestart && onRestart(); jump(0); Sound.start(); } });
@@ -243,7 +299,7 @@ function tickUI(dt) {
 // the first screen: title + play button over the scene; the tap that starts also unlocks audio on phones
 function gate(onRestart) {
   const g = $("#load"); g.className = "load gate"; g.style.opacity = 1;
-  g.innerHTML = `<div><button type="button" class="play" id="play">재생</button><p>45초 · 소리가 나요</p></div>`;
+  g.innerHTML = `<div><button type="button" class="play" id="play">${WALK ? "미리 걷기" : "재생"}</button><p>${Math.round(T_END)}초 · 소리가 나요${WALK ? " · 꾹 누르면 멈춰서 읽기" : ""}</p></div>`;
   $("#ui").hidden = false;
   const go = () => { if (started) return; started = true; Sound.start(); paused = wasPaused = false; g.style.opacity = 0; setTimeout(() => g.remove(), 650); $("#hint").hidden = false; bindControls(onRestart); };
   $("#play").addEventListener("click", go); $("#play").focus({preventScroll: true});
@@ -430,7 +486,10 @@ async function three() {
     // which side the camera watches from: behind the park toward Fuji on the Fuji day, else a fixed turn per day
     const nearFuji = ch.stops.some(s => Math.hypot(s.v[0] - FQ[0], s.v[1] - FQ[1]) < 1.5) && !ch.stops.some(s => Math.hypot(s.v[0], s.v[1]) < 14);
     const base = nearFuji ? Math.atan2(FQ[0] - FUJI[0], FQ[1] - FUJI[1]) + .35 : .6 + ch.n * 1.25;
-    return {ch, flags, curve, len, line, total: tube.index.count, base, nearFuji, meetV, m0: meetV ? .4 : 0};
+    // where each stop sits on the line (searched forward, so a revisit doesn't jump back)
+    const samp = curve.getSpacedPoints(300); let from = 0;
+    const stopU = ch.stops.map(s => { let b = from, bd = Infinity; for (let k = from; k <= 300; k++) { const d = (samp[k].x - s.v[0]) ** 2 + (samp[k].z - s.v[1]) ** 2; if (d < bd) { bd = d; b = k; } } from = b; return b / 300; });
+    return {ch, flags, curve, len, line, total: tube.index.count, base, nearFuji, meetV, m0: meetV ? .4 : 0, stopU};
   });
 
   // light: a sun that follows the plan's clock, so the Shibuya night is night
@@ -482,9 +541,12 @@ async function three() {
   renderer.setAnimationLoop(() => { try { frame(); } catch (e) {
     renderer.setAnimationLoop(null); console.warn("3D 중단, 슬라이드로 이어서", e); renderer.domElement.remove(); slides(); } });
   function frame() {
-    const now = performance.now(), dt = Math.min(.1, Math.max(0, (now - prev) / 1000)); prev = now; clock += dt;  // own clock: the loop's time argument was not always a number here
+    const now = performance.now(), dt = Math.min(.1, Math.max(0, (now - prev) / 1000)); prev = now; if (!paused) clock += dt;  // hold freezes the little life too  // own clock: the loop's time argument was not always a number here
     const seg = tickUI(dt); let hour = 10;
-    if (seg.s.k === "intro") {
+    if (seg.s.k === "intro" && WALK) {
+      const v = chapters[WALK.n].ch.stops[0], u = ease(seg.u); wantLook.set(v.v[0], 0, v.v[1]); wantPos.set(v.v[0] + 1, 12 - u * 9, v.v[1] + 10 - u * 7);
+      hour = hm(v.i && v.i.time) ?? 10; fogFit(10 - u * 7); clouds.visible = false; POP.uFocus.value.copy(wantLook); POP.uR.value = 2 + seg.u * 4;
+    } else if (seg.s.k === "intro") {
       const u = ease(seg.u); wantPos.set(-2 + u * 2, 34 - u * 26, 30 - u * 22); wantLook.set(0, 0, -1); hour = 9; fogFit(14 - u * 9);
       clouds.position.y = -u * 3; clouds.visible = true;
       POP.uFocus.value.set(0, 0, -1); POP.uR.value = Math.max(0, (seg.u - .2) / .8) * 26;
@@ -522,23 +584,43 @@ async function three() {
       const pd = 1 - Math.exp(-dt * (fast ? 30 : 10));
       jae.position.lerp(tJ, pd); irum.position.lerp(tR, pd); jae.scale.setScalar(scale); irum.scale.setScalar(scale); jae.visible = irum.visible = show;
       if (c.ch.n === 4 && u > .55) { const f = ease((u - .55) / .45); plane.position.copy(planeFrom).add(new THREE.Vector3(Math.cos(-.35) * f * 5, f * f * 2.4, -Math.sin(-.35) * f * 5)); plane.rotation.z = f * .25; }
+    } else if (seg.s.k === "stop") {  // 미리 걷기: walk to stop j in the first 30%, then stay while the card is read
+      const c = chapters[seg.s.n], j = seg.s.j, u = seg.u, st = c.ch.stops, ub = c.stopU[j], ua = j && !seg.s.q ? c.stopU[j - 1] : ub;
+      const mv = seg.s.q ? 1 : Math.min(1, u / .3), k = ua + (ub - ua) * ease(mv), p = c.curve.getPointAt(k), py = Math.min(p.y, .6);
+      const hopLen = j ? Math.hypot(st[j].v[0] - st[j - 1].v[0], st[j].v[1] - st[j - 1].v[1]) : 0;
+      const R = 2.4 + (mv < 1 ? Math.min(7, hopLen * .35) * Math.sin(mv * Math.PI) : 0), a = c.base + j * .7 + u * .25;
+      wantLook.set(p.x, py, p.z); wantPos.set(p.x + Math.sin(a) * R, py + .35 + R * .7, p.z + Math.cos(a) * R); fogFit(R);
+      c.line.geometry.setDrawRange(0, Math.floor(c.total * k / 3) * 3);
+      const wi = (c.ch.walk[seg.s.x] || {}).i, t1 = hm(wi && wi.time) ?? hm(st[j].i && st[j].i.time), t0 = j && !seg.s.q ? hm(st[j - 1].i && st[j - 1].i.time) : t1;
+      hour = t1 == null ? 12 : t0 == null ? t1 : t0 + (t1 - t0) * ease(mv);
+      POP.uFocus.value.copy(wantLook); POP.uR.value += (Math.max(3.2, R * 1.15) - POP.uR.value) * Math.min(1, dt * 3);
+      const tg = c.curve.getTangentAt(k); side.set(-tg.z, 0, tg.x); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize().multiplyScalar(.06);
+      const hop = mv < 1 ? Math.abs(Math.sin(clock * 9)) * .025 : 0;
+      tJ.copy(p).add(side); tR.copy(p).sub(side); tJ.y = tR.y = Math.max(0, p.y - .05) + hop;
+      if (pawnSeg === -1) { jae.position.copy(tJ); irum.position.copy(tR); } pawnSeg = seg.i;
+      const pd = 1 - Math.exp(-dt * 14); jae.position.lerp(tJ, pd); irum.position.lerp(tR, pd); jae.scale.setScalar(1); irum.scale.setScalar(1); jae.visible = irum.visible = true;
+    } else if (WALK) {  // end: the whole day from above
+      const c = chapters[WALK.n], m = c.curve.getPointAt(.5), R = Math.min(14, 3 + c.len * .35), u = ease(seg.u);
+      wantLook.set(m.x, 0, m.z); wantPos.set(m.x + R * .5, R * (1 + u * .2), m.z + R); hour = 16; fogFit(R); c.line.geometry.setDrawRange(0, c.total);
+      POP.uFocus.value.copy(wantLook); POP.uR.value += (R * 1.4 - POP.uR.value) * Math.min(1, dt * 2);
     } else {
       const u = ease(seg.u); wantLook.set(-5, 0, 1); wantPos.set(6 + u * 4, 9 + u * 5, 15 + u * 5); hour = 16.8; fogFit(12);
       POP.uFocus.value.set(-5, 0, 1); POP.uR.value += (40 - POP.uR.value) * Math.min(1, dt * 2);
     }
     if (seg.s.k !== "intro") clouds.visible = false;
-    { const w = seg.s.k === "day" && story[seg.s.n].wx, kind = w && w.kind; wx.visible = !!kind && !calm;
+    { const w = (seg.s.k === "day" || seg.s.k === "stop") && story[seg.s.n].wx, kind = w && w.kind; wx.visible = !!kind && !calm;
       if (kind) { const snow = kind === "snow", vy = snow ? .55 : 4.5, len = snow ? .025 : .14; wx.position.set(camLook.x, 0, camLook.z); wx.material.opacity = snow ? .9 : .7; wx.material.color.setHex(snow ? 0xffffff : 0x6b7385);  // rain reads as grey strokes on white paper
         for (let k = 0; k < WN; k++) { const o = k * 6; let y = wxPos[o + 1] - vy * dt; if (y < 0) y += 5;
           const sw = snow ? Math.sin(clock * 1.3 + k) * .002 : 0; wxPos[o] += sw; wxPos[o + 1] = y;
           wxPos[o + 3] = wxPos[o] + (snow ? .02 : .01); wxPos[o + 4] = y + len; wxPos[o + 5] = wxPos[o + 2]; }
         wxGeo.attributes.position.needsUpdate = true; } }
-    if (seg.s.k !== "day") { jae.visible = irum.visible = false; pawnSeg = -1; }
+    if (seg.s.k !== "day" && seg.s.k !== "stop") { jae.visible = irum.visible = false; pawnSeg = -1; }
     if (seg.s.k !== "day" || seg.s.n !== 4) { plane.position.copy(planeFrom); plane.rotation.z = 0; }
     // chapters before the current one stay drawn, later ones disappear (going back works)
     chapters.forEach((c, n) => { const cur = seg.s.k === "day" ? seg.s.n : seg.s.k === "outro" ? 5 : -1;
-      if (n < cur) c.line.geometry.setDrawRange(0, c.total); else if (n > cur) c.line.geometry.setDrawRange(0, 0);
-      const want = n <= cur ? 1 : .001; c.flags.forEach((f, j) => { const s = f.scale.y + (want - f.scale.y) * Math.min(1, dt * (5 - j * .3)); f.scale.setScalar(Math.max(.001, s)); }); });
+      if (WALK) { if (n !== WALK.n) c.line.geometry.setDrawRange(0, 0); }
+      else if (n < cur) c.line.geometry.setDrawRange(0, c.total); else if (n > cur) c.line.geometry.setDrawRange(0, 0);
+      const want = WALK ? (n === WALK.n ? 1 : .001) : n <= cur ? 1 : .001; c.flags.forEach((f, j) => { const s = f.scale.y + (want - f.scale.y) * Math.min(1, dt * (5 - j * .3)); f.scale.setScalar(Math.max(.001, s)); }); });
     light(hour, wantLook);
     const chase = seg.s.k === "day" && seg.s.n === 4 && seg.u > .55;  // keep up with the plane
     const damp = 1 - Math.exp(-dt * (seg.s.k === "intro" ? 1.6 : chase ? 4 : 2.2));
@@ -564,7 +646,7 @@ async function three() {
 /* ---------- start ---------- */
 const gl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-story = buildStory(await loadTrip());
+story = buildStory(await loadTrip()); setWalk();
 loadWx(story);
 window.__story = story; window.__snd = Sound.state;  // read by the browser test
 if (!gl || calm) slides();

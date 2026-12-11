@@ -14,9 +14,13 @@
   const CFG = window.__SUPABASE__;
   // the trip key arrives once as #k=<key> (fragments never reach a server), then lives in this device's storage
   const m = location.hash.match(/^#k=([A-Za-z0-9_-]{32,})$/);
-  if (m) { try { localStorage.setItem("tripKey", m[1]); } catch (e) {} history.replaceState(null, "", location.pathname + "#home"); }
+  // Inside KakaoTalk the key stays in the address: its "open in another browser" passes the current address on,
+  // and a key wiped here meant Chrome (and the home-screen app made from it) opened without the trip.
+  const inApp = /KAKAOTALK/i.test(navigator.userAgent);
+  if (m) { try { localStorage.setItem("tripKey", m[1]); } catch (e) {} if (!inApp) history.replaceState(null, "", location.pathname + "#home"); }
   let key = null; try { key = localStorage.getItem("tripKey"); } catch (e) {}
   window.__NO_KEY__ = !key;
+  window.__OUT__ = inApp && key ? "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.origin + location.pathname + "#k=" + key) : "";
 
   let sb = null, chan = null;
   const cols = {};        // col -> [{id, data}]
@@ -953,7 +957,7 @@ function viewPlan(){
   ${nowCard(items)}
   <section class="sheet">
     <div class="dayhead"><div class="grow"><h2><span class="d">${esc(day.label)}요일</span></h2><div class="muted">${items.length ? `일정 ${items.length}개` : "일정 없음"}${day.tip ? ` · ${esc(day.tip)}` : ""}</div></div>
-      <div class="dayacts">${route ? `<a class="btn soft" href="${route}" target="_blank" rel="noopener">구글맵으로 동선 보기</a>` : ""}<a class="btn soft sm" href="${bigMapUrl(ui.day)}" target="_blank" rel="noopener" title="16일 전부터 예보가 나옵니다">날씨</a></div></div>
+      <div class="dayacts">${items.some(i => { const p = placeById(i.placeId); return p && p.lat != null && p.id !== S.meta.hotelId; }) ? `<a class="btn soft" href="trailer.html?day=${ui.day}">▶ 미리 걷기</a>` : ""}${route ? `<a class="btn soft" href="${route}" target="_blank" rel="noopener">구글맵으로 동선 보기</a>` : ""}<a class="btn soft sm" href="${bigMapUrl(ui.day)}" target="_blank" rel="noopener" title="16일 전부터 예보가 나옵니다">날씨</a></div></div>
     ${wxDay(ui.day, hotel)}
     ${flFor(ui.day).map(f => `<div class="flline">${ico("plane")}<span>${esc(flLine(f))}</span></div>`).join("")}
     ${items.length ? `<ol class="stops">${items.map((i, n) => {
@@ -1930,7 +1934,7 @@ function viewTodo(){
   <div class="muted build">앱 버전 ${BUILD} · 화면이 예전 그대로면 아래로 당겨 새로고침<br>크롬 <b>⋮ → 홈 화면에 추가</b>로 아이콘을 만들어 두면 편해요</div>`;
 }
 
-const BUILD = "12/10 07:00";  // bump on every publish
+const BUILD = "12/11 10:00";  // bump on every publish
 const isKRW = e => e.cur === "KRW";  // rows without cur are yen (older rows)
 const wonTxt = v => Math.round(Number(v) || 0).toLocaleString("ko-KR") + "원";
 // travel ledger: the two of us share one wallet, so no who-owes-whom. Yen and won add up via the typed rate.
@@ -1965,7 +1969,7 @@ const VIEWS = {home: viewHome, plan: viewPlan, map: viewMap, places: viewPlaces,
 function tab(){ const h = location.hash.slice(1); return VIEWS[h] ? h : "home"; }
 // KakaoTalk in-app browser keeps old copies and is not signed in to Claude: send people to a real browser
 const APP_URL = "https://shin-923.github.io/tokyo-trip/tokyo.html";
-const kakaoBanner = () => window.__NO_KEY__ ? `<div class="banner"><b>여행 열쇠가 없는 주소로 열렸습니다.</b> 카톡으로 받은 전체 링크(끝에 #k=…가 붙은 것)로 한 번 열어 주세요. 그다음부터는 이 폰에서 그냥 열립니다.</div>` : "";
+const kakaoBanner = () => window.__NO_KEY__ ? `<div class="banner"><b>여행 열쇠가 없는 주소로 열렸습니다.</b> 카톡에서 링크를 <b>길게 눌러 복사</b>한 뒤, 지금 이 브라우저(크롬) 주소창에 붙여 넣어 한 번 열어 주세요. 끝에 #k=…가 붙어 있어야 합니다. 그다음부터는 홈 화면 앱에서도 그냥 열립니다.</div>` : window.__OUT__ ? `<div class="banner"><b>카톡 안에서 열려 있습니다.</b> 홈 화면 앱으로 쓰려면 <a href="${window.__OUT__}">기본 브라우저로 열기</a>를 누른 뒤, 거기서 ⋮ → 홈 화면에 추가 하세요.</div>` : "";
 function render(){
   const t = tab();
   const NAV = {places: "map", money: "todo"}, cur = NAV[t] || t;
