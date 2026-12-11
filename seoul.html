@@ -542,7 +542,7 @@ document.addEventListener("change", async e => {
   if (!await save("places", id, {...rest, done: e.target.checked})) { e.target.checked = !e.target.checked; e.target.disabled = false; } else if (e.target.checked) burst(at, "✓♥✦");
 });
 if (!key) document.querySelectorAll("details").forEach(d => d.hidden = true);
-if (!key) msg("이 폰에 여행 열쇠가 없습니다. 카톡으로 받은 도쿄 앱 링크(끝에 #k=…가 붙은 것)로 한 번 열면 국내도 같이 열립니다.");
+if (!key) msg("이 폰에 여행 열쇠가 없습니다. 카톡에서 도쿄 앱 링크(끝에 #k=…)를 길게 눌러 복사한 뒤, 크롬 주소창에 붙여 넣어 한 번 열면 국내도 같이 열립니다.");
 { const t = data.course.find(c => c.date === today()); if (t) { region = regionOf(t); tab = "course"; jumped = true; } }  // offline on the day: the cached course still opens first
 render(); load();
 // ponytail: 30 s poll instead of realtime; fine for two people editing now and then
