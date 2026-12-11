@@ -117,15 +117,19 @@ const quiet = t => /숙소|쉬기|체크인|체크아웃|짐 찾|짐 맡|합류/
 const i_ok = i => !!(i && i.time);  // 미리 걷기 shows the rows that have a time
 const short = t => t.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
 function buildStory(trip) {
-  const P = new Map(((trip && trip.places) || []).map(p => [p.id, p])), hotel = trip && trip.meta && trip.meta.hotelId;
+  const P = new Map(((trip && trip.places) || []).map(p => [p.id, p])), M = (trip && trip.meta) || {};
+  // where we sleep: meta.hotelId, then meta.stays {from, id} from that night on (same rule as the app; id "" = not picked yet)
+  const ST = (Array.isArray(M.stays) ? M.stays : []).filter(s => s && s.from).sort((a, b) => a.from.localeCompare(b.from));
+  const night = d => ST.reduce((h, s) => d >= s.from ? s.id || "" : h, M.hotelId || ""), isH = id => !!id && (id === M.hotelId || ST.some(s => s.id === id));
   return DAYS.map((d, n) => {
+    const hotel = night(d);
     const items = ((trip && trip.plan) || []).filter(i => i.day === d).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
     // seq: every timed row of the day in time order, hung on the stop the camera is at, for 미리 걷기 (pin = this row moves the camera)
     const stops = [], pending = [];
     const hang = e => { if (!i_ok(e.i)) return; if (stops.length) stops.at(-1).seq.push(e); else pending.push(e); };
     for (const i of items) {
       const p = P.get(i.placeId);
-      let ll = p && p.lat != null && p.id !== hotel && !quiet(i.title) ? [p.lat, p.lng] : null;
+      let ll = p && p.lat != null && !isH(p.id) && !quiet(i.title) ? [p.lat, p.lng] : null;
       if (!ll && /나리타 출발|ZE\d/.test(i.title)) ll = LM.narita;
       if (!ll && /후지큐 하이랜드/.test(i.title)) ll = LM.fujiq;
       const kind = ll ? "pin" : (p && p.lat != null) || quiet(i.title) ? "here" : "nopin";  // here: hotel and logistics rows, nopin: no place linked
@@ -135,9 +139,11 @@ function buildStory(trip) {
     if (!stops.length) stops.push({i: null, v: (h => h && h.lat != null ? proj(h.lat, h.lng) : proj(...C0))(P.get(hotel)), seq: pending.splice(0)});  // no pin that day: the hotel, else Ginza
     const show = items.filter(i => i.time && (!quiet(i.title) || /나리타 도착/.test(i.title))).slice(0, 5);
     // the day 이룸 lands: 재하 waits at the hotel, she comes in from Narita (plan row "이룸 나리타 도착, 합류")
-    const hp = P.get(hotel), meet = hp && hp.lat != null && items.some(i => /나리타 도착|합류/.test(i.title) && /이룸/.test(i.title)) ? proj(hp.lat, hp.lng) : null;
+    const hp = P.get(hotel), land = items.find(i => /나리타 도착|합류/.test(i.title) && /이룸/.test(i.title)), meet = hp && hp.lat != null && land ? proj(hp.lat, hp.lng) : null;
     const t0 = hm(stops[0].i && stops[0].i.time) ?? 10, t1 = hm(stops.at(-1).i && stops.at(-1).i.time) ?? t0 + 6;
-    return {d, n, items, show, stops, t0, t1: Math.max(t1, t0 + .5), meet};
+    // tonight's bed, for the last card of 미리 걷기 (none after the last day: we fly home)
+    const home = n < DAYS.length - 1 ? {id: hotel, h: P.get(hotel)} : null;
+    return {d, n, items, show, stops, t0, t1: Math.max(t1, t0 + .5), meet, mt: (land && hm(land.time)) ?? 16, home};
   });
 }
 const dateParts = d => { const t = new Date(d + "T00:00:00"); return {m: t.getMonth() + 1, day: t.getDate(), w: DOW[t.getDay()]}; };
@@ -206,6 +212,8 @@ let T_END = SEG.reduce((s, x) => s + x.len, 0);
 const STOP = 4.5;  // seconds per stop in 미리 걷기 (hold to read longer)
 function setWalk() {
   if (!WALK) return; const ch = story[WALK.n];
+  if (ch.home) { const h = ch.home.h, ll = h && h.lat != null ? [h.lat, h.lng] : null, i = {time: "", title: "오늘 밤 숙소"}, e = {i, p: h || null, kind: "home"};
+    if (ll) ch.stops.push({i, v: proj(...ll), ll, p: h, seq: [e]}); else ch.stops.at(-1).seq.push(e); }
   ch.walk = ch.stops.flatMap((s, j) => s.seq.map((e, q) => ({j, q, ...e})));
   SEG = [{k: "intro", len: 2.2}, ...(ch.walk.length ? ch.walk : [{j: 0, q: 0}]).map((w, x) => ({k: "stop", n: WALK.n, j: w.j, q: w.q, x, len: STOP})), {k: "outro", len: 2.5}];
   T_END = SEG.reduce((s, x) => s + x.len, 0);
@@ -218,6 +226,15 @@ const kmLL = (a, b) => { const r = Math.PI / 180, h = Math.sin((b[0] - a[0]) * r
 function stopCard(ch, x) {
   const w = ch.walk[x], pd = dateParts(ch.d), dow = new Date(ch.d + "T12:00").getDay(), facts = [];
   if (!w) return `<p class="k">${pd.m}.${pd.day} ${pd.w}요일 · 미리 걷기</p><h2 class="st">시간이 적힌 일정이 없어요</h2>`;
+  const k = `<p class="k">${pd.m}.${pd.day} ${pd.w}요일 · 미리 걷기 ${x + 1}/${ch.walk.length}</p>`;
+  if (w.kind === "home") {  // last card: where we sleep tonight, the way there, and the address to show a taxi driver
+    const h = w.p, a = h && h.lat != null && ch.stops[w.j - 1], d = a && a.ll ? kmLL(a.ll, [h.lat, h.lng]) : null;
+    const f = h ? [d == null ? "" : d < 1.2 ? `마지막 일정에서 도보 약 ${Math.max(1, Math.round(d * 1300 / 80))}분` : `마지막 일정에서 직선 ${d.toFixed(1)}km · 늦으면 택시`,
+      h.jaAddr ? `택시 기사에게: ${esc(h.jaName || h.name)}（${esc(h.jaAddr)}）までお願いします` : ""].filter(Boolean)
+      : [`<b class="bad">이 날 밤 숙소가 아직 미정이에요.</b> 앱 준비·가계부 탭 → 예약 정보에서 정하면 여기에 길과 택시용 주소가 나와요`];
+    const go = h && h.lat != null ? `<div class="mv"><span>${d != null && d >= 1.2 ? "지하철·택시" : "걸어서"}</span><a class="btn sm" href="https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}&travelmode=${d != null && d < 1.2 ? "walking" : "transit"}" target="_blank" rel="noopener">숙소 길찾기</a></div>` : "";
+    return `${k}<h2 class="st">오늘 밤 숙소${h ? ` · ${esc(short(h.name))}` : ""}</h2><ul class="facts">${f.map(t => `<li>${t}</li>`).join("")}</ul>${go}`;
+  }
   const i = w.i, p = w.p || {}, s = ch.stops[w.j], nw = ch.walk[x + 1];
   if (p.open || p.close) facts.push(`영업 ${esc(p.open || "")} ~ ${esc(p.close || "")}${p.closeLabel ? ` (${esc(p.closeLabel)})` : ""}`);
   if (Array.isArray(p.closedDow) && p.closedDow.length) facts.push(p.closedDow.includes(dow) ? `<b class="bad">이 날(${DOW[dow]}요일)이 정기휴무로 저장돼 있어요</b>` : `정기휴무 ${p.closedDow.map(d => DOW[d]).join("·")}요일`);
@@ -230,7 +247,7 @@ function stopCard(ch, x) {
   if (nx && s.ll && nx.ll) { const d = kmLL(s.ll, nx.ll), walk = d <= 1.2;
     move = `다음 · ${esc(short(nx.i ? nx.i.title : ""))}<br>${d < .1 ? "바로 옆" : walk ? `도보 약 ${Math.max(1, Math.round(d * 1300 / 80))}분` : d <= 30 ? `지하철·택시 (직선 ${d.toFixed(1)}km)` : `장거리 약 ${Math.round(d)}km · 일정의 버스·기차 확인`}`;
     go = `<a class="btn sm" href="https://www.google.com/maps/dir/?api=1&origin=${s.ll[0]},${s.ll[1]}&destination=${nx.ll[0]},${nx.ll[1]}&travelmode=${walk ? "walking" : "transit"}" target="_blank" rel="noopener">길찾기</a>`; }
-  return `<p class="k">${pd.m}.${pd.day} ${pd.w}요일 · 미리 걷기 ${x + 1}/${ch.walk.length}</p><h2 class="st">${i.time ? `<span>${esc(i.time)}</span>` : ""}${esc(short(i.title || "지도에 표시된 장소가 없어요"))}</h2>${facts.length ? `<ul class="facts">${facts.map(f => `<li>${f}</li>`).join("")}</ul>` : ""}<div class="mv"><span>${move}</span>${go}</div>`;
+  return `${k}<h2 class="st">${i.time ? `<span>${esc(i.time)}</span>` : ""}${esc(short(i.title || "지도에 표시된 장소가 없어요"))}</h2>${facts.length ? `<ul class="facts">${facts.map(f => `<li>${f}</li>`).join("")}</ul>` : ""}<div class="mv"><span>${move}</span>${go}</div>`;
 }
 const segAt = t => { let a = 0; for (let i = 0; i < SEG.length; i++) { if (t < a + SEG[i].len || i === SEG.length - 1) return {i, s: SEG[i], u: Math.min(1, Math.max(0, (t - a) / SEG[i].len)), a}; a += SEG[i].len; } };
 const segStart = i => SEG.slice(0, i).reduce((s, x) => s + x.len, 0);
@@ -255,8 +272,8 @@ function drawCap(seg, u) {
   const lis = [...cap.querySelectorAll("li")], n = lis.length;
   lis.forEach((li, k) => li.classList.toggle("on", u > .06 + k * .07));
   // the line the camera is over: follow the clock of the day
-  // same clock as the 3D: on the arrival day the first 40% is 16:00-16:30 at the hotel
-  const clock = ch.meet ? (u < .4 ? 16 + .5 * u / .4 : 16.5 + (ch.t1 - 16.5) * ease(Math.min(1, (u - .4) / .52))) : ch.t0 + (ch.t1 - ch.t0) * ease(Math.min(1, u / .92));
+  // same clock as the 3D: on the arrival day the first 40% is the half hour from 이룸's landing row
+  const clock = ch.meet ? (u < .4 ? ch.mt + .5 * u / .4 : ch.mt + .5 + (ch.t1 - ch.mt - .5) * ease(Math.min(1, (u - .4) / .52))) : ch.t0 + (ch.t1 - ch.t0) * ease(Math.min(1, u / .92));
   let now = -1; ch.show.forEach((i, k) => { if (hm(i.time) <= clock + .01) now = k; });
   if (now !== lastNow) { if (lastNow !== -1 || now > 0) Sound.chime(); lastNow = now; lis.forEach((li, k) => li.classList.toggle("now", k === now)); }
 }
@@ -567,14 +584,14 @@ async function three() {
       const hop = k > 0 && k < 1 ? Math.abs(Math.sin(clock * 9)) * .025 : 0;
       tJ.copy(p).add(side); tR.copy(p).sub(side); tJ.y = tR.y = Math.max(0, c.curve.getPointAt(k).y - .05) + hop;
       let fast = false, scale = 1;
-      if (c.meetV && u < m0) {  // 16:00 재하 waits at the hotel; 16:30 이룸 flies in from Narita
+      if (c.meetV && u < m0) {  // 재하 waits at the hotel; 이룸 flies in from Narita (half an hour from her landing row)
         const f = ease(u / m0), nv = at("narita");
         tJ.copy(c.meetV).add(new THREE.Vector3(.06, -.05, 0)); tJ.y = met ? Math.abs(Math.sin(clock * 14)) * .04 : 0;
         tR.set(nv[0] + (c.meetV.x - .06 - nv[0]) * f, Math.sin(f * Math.PI) * 3, nv[1] + (c.meetV.z - nv[1]) * f); fast = true;
         wantLook.copy(c.meetV); wantPos.set(c.meetV.x + 1.8, 1.9, c.meetV.z + 2.6); POP.uFocus.value.copy(c.meetV);
-        hour = 16 + .5 * (u / m0);
+        hour = c.ch.mt + .5 * (u / m0);
         if (f > .985 && !met) { met = true; Sound.chime(true); }
-      } else if (c.meetV) hour = 16.5 + (c.ch.t1 - 16.5) * k;
+      } else if (c.meetV) hour = c.ch.mt + .5 + (c.ch.t1 - c.ch.mt - .5) * k;
       if (c.nearFuji && u > .28 && u < .82) {  // ride together
         const kc = Math.floor(clock * 36) % RIDE.length; tJ.copy(RIDE[(kc + RIDE.length - 4) % RIDE.length]); tR.copy(RIDE[(kc + RIDE.length - 8) % RIDE.length]);
         tJ.y += .02; tR.y += .02; fast = true; scale = .55;

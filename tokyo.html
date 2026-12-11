@@ -898,6 +898,12 @@ const placeById = id => S.places.find(p => p.id === id);
 const mapUrl = p => p.cid ? "https://www.google.com/maps?cid=" + p.cid
   : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.q || p.name);
 const dayLabel = d => (DAYS.find(x => x.d === d) || {label: d}).label;
+// where we sleep: meta.hotelId, then each meta.stays {from, id} from that night on (id "" = not picked yet), e.g. Ginza 1/15·16 → Shinjuku 1/17·18
+const stays = () => (Array.isArray(S.meta.stays) ? S.meta.stays : []).filter(s => s && /^\d{4}-\d\d-\d\d$/.test(s.from)).sort((a, b) => a.from.localeCompare(b.from));
+const nightHotel = d => placeById(stays().reduce((h, s) => d >= s.from ? s.id || "" : h, S.meta.hotelId || ""));
+const morningHotel = d => { const n = DAYS.findIndex(x => x.d === d); return nightHotel(n > 0 ? DAYS[n - 1].d : d); };  // a day starts where we slept
+const isHotel = p => !!p && (p.id === S.meta.hotelId || stays().some(s => s.id === p.id));
+const hereDay = () => DAYS.some(x => x.d === todayKey()) ? todayKey() : ui.day;  // today on the trip, else the day on screen
 const dis = () => readOnly ? "disabled" : "";
 
 let cfAct = null;
@@ -951,7 +957,7 @@ function wxLine(d, p, where){
 function viewPlan(){
   const items = S.plan.filter(i => i.day === ui.day)
     .sort((a,b) => (a.time || "99").localeCompare(b.time || "99") || (a.createdAt||0) - (b.createdAt||0));
-  const hotel = placeById(S.meta.hotelId);
+  const hotel = morningHotel(ui.day);
   const hotels = [...S.places].sort((a,b) => (b.cat||"").includes("호텔") - (a.cat||"").includes("호텔"));
   const pts = [hotel, ...items.map(i => placeById(i.placeId))].filter(p => p && p.lat != null);
   const route = pts.length >= 2 ? "https://www.google.com/maps/dir/" + pts.map(p => p.lat + "," + p.lng).join("/") : null;
@@ -962,7 +968,7 @@ function viewPlan(){
   ${nowCard(items)}
   <section class="sheet">
     <div class="dayhead"><div class="grow"><h2><span class="d">${esc(day.label)}요일</span></h2><div class="muted">${items.length ? `일정 ${items.length}개` : "일정 없음"}${day.tip ? ` · ${esc(day.tip)}` : ""}</div></div>
-      <div class="dayacts">${items.some(i => { const p = placeById(i.placeId); return p && p.lat != null && p.id !== S.meta.hotelId; }) ? `<a class="btn soft" href="trailer.html?day=${ui.day}">▶ 미리 걷기</a>` : ""}${route ? `<a class="btn soft" href="${route}" target="_blank" rel="noopener">구글맵으로 동선 보기</a>` : ""}<a class="btn soft sm" href="${bigMapUrl(ui.day)}" target="_blank" rel="noopener" title="16일 전부터 예보가 나옵니다">날씨</a></div></div>
+      <div class="dayacts">${items.some(i => { const p = placeById(i.placeId); return p && p.lat != null && !isHotel(p); }) ? `<a class="btn soft" href="trailer.html?day=${ui.day}">▶ 미리 걷기</a>` : ""}${route ? `<a class="btn soft" href="${route}" target="_blank" rel="noopener">구글맵으로 동선 보기</a>` : ""}<a class="btn soft sm" href="${bigMapUrl(ui.day)}" target="_blank" rel="noopener" title="16일 전부터 예보가 나옵니다">날씨</a></div></div>
     ${wxDay(ui.day, hotel)}
     ${flFor(ui.day).map(f => `<div class="flline">${ico("plane")}<span>${esc(flLine(f))}</span></div>`).join("")}
     ${items.length ? `<ol class="stops">${items.map((i, n) => {
@@ -987,7 +993,7 @@ function viewPlan(){
           ${i.warn ? `<span class="note${op ? "" : " clamp"}${readOnly || !op ? "" : " tapedit"}" data-edf="${i.id}:warn">${esc(i.warn)}</span>` : ""}
           ${i.memo && op ? `<div class="memo-show">메모: ${esc(i.memo)}</div>` : ""}
           ${op ? `<div class="stopacts">${paneUrl(p) ? `<a class="src" href="${paneUrl(p)}" target="_blank" rel="noopener">입구 보기</a>` : ""}${/^https:\/\//.test(i.src || "") ? `<a class="src" href="${esc(i.src)}" target="_blank" rel="noopener">출처${i.checked ? ` ${esc(i.checked)}` : ""}</a>` : ""}
-          ${p && p.id !== S.meta.hotelId && !readOnly ? `<button class="altbtn" data-alt="${i.id}" aria-expanded="${altOpen === i.id}">${altOpen === i.id ? "대안 닫기" : "대신 갈 곳"}</button>` : ""}
+          ${p && !isHotel(p) && !readOnly ? `<button class="altbtn" data-alt="${i.id}" aria-expanded="${altOpen === i.id}">${altOpen === i.id ? "대안 닫기" : "대신 갈 곳"}</button>` : ""}
           ${readOnly ? "" : `<details class="stopedit" id="ed-${i.id}" ${openEdits.has(i.id) ? "open" : ""}><summary>고치기 · 바꾸기</summary>
           <label class="edl">일정 이름<input class="memo" id="tt-${i.id}" data-title="${i.id}" value="${esc(i.title)}" maxlength="60"></label>
           <label class="edl">메모<input class="memo" id="mm-${i.id}" data-memo="${i.id}" value="${esc(i.memo)}" placeholder="예: 2층 창가, 현금만"></label>
@@ -1028,7 +1034,7 @@ const dayItems = d => S.plan.filter(i => i.day === d).sort((a,b) => (a.time || "
 function viewHome(){
   const t = todayKey(), i = DAYS.findIndex(x => x.d === t);
   if (i >= 0) { ui.day = t;  // so the 일정 tab opens on today
-    return `${nowCard(dayItems(t), t, true)}${(w => w ? `<section class="wxhome" aria-label="오늘 예보">${w}</section>` : "")(wxDay(t, placeById(S.meta.hotelId)))}<section class="count trip"><span class="lead">여행 ${i + 1}일째</span><b class="days">${DAYS[i].m}</b><span class="when">${DAYS[i].dow}요일</span></section>`; }
+    return `${nowCard(dayItems(t), t, true)}${(w => w ? `<section class="wxhome" aria-label="오늘 예보">${w}</section>` : "")(wxDay(t, nightHotel(t)))}<section class="count trip"><span class="lead">여행 ${i + 1}일째</span><b class="days">${DAYS[i].m}</b><span class="when">${DAYS[i].dow}요일</span></section>`; }
   const start = new Date(2027, 0, 15), t0 = new Date(); t0.setHours(0, 0, 0, 0);
   const left = Math.round((start - t0) / 864e5);
   if (left <= 0) return `<section class="count"><span class="lead">다녀왔어요</span><b class="days small">도쿄 4박 5일</b><a class="btn soft" href="#money">이번 여행에 쓴 돈 보기</a></section>`;
@@ -1109,7 +1115,7 @@ function viewMap(){
   const raw = md === "all" ? [] : dayItems(md).map(i => placeById(i.placeId)).filter(Boolean);
   const route = raw.filter((p, n) => n === 0 || p.id !== raw[n - 1].id);
   const num = new Map(); route.forEach((p, n) => { if (!num.has(p.id)) num.set(p.id, n + 1); });
-  const hotel = placeById(S.meta.hotelId);
+  const hotel = md === "all" ? placeById(S.meta.hotelId) : nightHotel(md);
   const shown = p => mk === "all" || (p.kind || "visit") === mk;
   const svg = `<svg id="msvg" viewBox="0 0 ${MAP.w} ${MAP.h}" role="group" aria-label="도쿄 지도, 실제 위치 기준 약도. 두 손가락으로 확대"></svg>`;
   const jump = Object.keys(AREAS).filter(k => S.places.some(p => p.area === k && inMap(p) && shown(p)));
@@ -1189,7 +1195,7 @@ function mapData(){
   const raw = md === "all" ? [] : dayItems(md).map(i => placeById(i.placeId)).filter(Boolean);
   const route = raw.filter((p, n) => n === 0 || p.id !== raw[n - 1].id);
   const num = new Map(); route.forEach((p, n) => { if (!num.has(p.id)) num.set(p.id, n + 1); });
-  return {md, mk, route, num, hotel: placeById(S.meta.hotelId), shown: p => mk === "all" || (p.kind || "visit") === mk};
+  return {md, mk, route, num, hotel: md === "all" ? placeById(S.meta.hotelId) : nightHotel(md), shown: p => mk === "all" || (p.kind || "visit") === mk};
 }
 function drawMap(){
   const svg = $("#msvg"); if (!svg) return;
@@ -1409,7 +1415,7 @@ function placeSheet(id){
         ${p.open || p.close ? `<dt>영업</dt><dd>${p.open && p.close ? `${esc(p.open)} ~ ${esc(p.close)}` : p.close ? `${esc(p.close)}까지` : `${esc(p.open)}부터`}${p.closeLabel ? ` (${esc(p.closeLabel)})` : ""}${Array.isArray(p.closedDow) && p.closedDow.length ? `, ${p.closedDow.map(d => "일월화수목금토"[d]).join("·")}요일 휴무` : ""}</dd>` : ""}
         ${p.approx ? `<dt>위치</dt><dd>지도 점은 대략입니다. 길찾기는 이름으로 찾습니다.</dd>` : ""}
         ${p.info ? `<dt>확인</dt><dd>${esc(p.info)}${src(p)}</dd>` : ""}
-        ${(() => { const h = placeById(S.meta.hotelId); if (!h || h === p || h.lat == null || p.lat == null) return "";
+        ${(() => { const h = nightHotel(hereDay()); if (!h || h === p || h.lat == null || p.lat == null) return "";
           const d = km(h, p), tx = taxiTxt(d); return tx ? `<dt>택시</dt><dd>숙소에서 ${tx.replace("택시 ", "")} (어림, 막히면 더)</dd>` : ""; })()}
         <dt>일정</dt><dd>${rows.length ? rows.map(i => `${esc(dayLabel(i.day))} ${esc(i.time)} ${esc(i.title)}`).join("<br>") : "아직 일정에 없음"}</dd>
         ${rows.filter(i => i.info).map(i => `<dt>확인</dt><dd>${esc(i.info)}${src(i)}</dd>`).join("")}
@@ -1510,7 +1516,7 @@ let talkBusy = false, dict = null, voice = null, sampleTried = false, dl = null;
 // numbers checked 2026-11-23: 110/119 (Japan), JNTO Japan Visitor Hotline, MOFA 영사콜센터. Hotel fields come from the hotel's place row.
 const SOS = [["110", "경찰", "사건·분실·도난"], ["119", "구급차·화재", "도쿄 소방청은 영어 가능 직원 있음"],
   ["050-3816-2787", "Japan Visitor Hotline", "24시간, 한국어 가능. 아플 때 병원 찾기 등"], ["+82-2-3210-0404", "영사콜센터 (외교부)", "24시간, 여권 분실·사건사고. 국제전화 요금"]];
-const hotelRows = () => { const h = placeById(S.meta.hotelId); return h ? {h, taxi: h.jaAddr ? `${h.jaName || h.name}（${h.jaAddr}）までお願いします` : "", sos: h.tel ? [...SOS, [h.tel, h.name, "숙소 프런트"]] : SOS} : {h: null, taxi: "", sos: SOS}; };
+const hotelRows = () => { const h = nightHotel(hereDay()); return h ? {h, taxi: h.jaAddr ? `${h.jaName || h.name}（${h.jaAddr}）までお願いします` : "", sos: h.tel ? [...SOS, [h.tel, h.name, "숙소 프런트"]] : SOS} : {h: null, taxi: "", sos: SOS}; };
 const telHref = n => "tel:" + n.replace(/[^+0-9]/g, "");
 function sosCard(){
   const {taxi, sos} = hotelRows();
@@ -1694,7 +1700,7 @@ function altCands(i){
   const pin = (Array.isArray(i.alts) ? i.alts : []).map(placeById).filter(p => p && p !== cur);
   const openAt = p => !(Array.isArray(p.closedDow) && p.closedDow.includes(dow)) && !(i.time && p.open && toMin(i.time) < toMin(p.open)) && !(i.time && p.close && toMin(p.close) - toMin(i.time) < 45);
   const d = p => cur.lat != null && p.lat != null ? km(cur, p) : null;
-  const auto = S.places.filter(p => p !== cur && p.id !== S.meta.hotelId && !inDay.has(p.id) && !pin.includes(p) && (p.kind || "visit") === kind && openAt(p))
+  const auto = S.places.filter(p => p !== cur && !isHotel(p) && !inDay.has(p.id) && !pin.includes(p) && (p.kind || "visit") === kind && openAt(p))
     .sort((a, b) => (d(a) ?? (a.area === cur.area ? 50 : 99)) - (d(b) ?? (b.area === cur.area ? 50 : 99)));
   return [...pin, ...auto].slice(0, 2).map(p => ({p, pinned: pin.includes(p), d: d(p), open: openAt(p)}));
 }
@@ -1745,7 +1751,7 @@ function nowCard(items, day = ui.day, home){
     <b>${left} 후, ${esc(next.time)} ${esc(next.title)}</b>
     ${wayLine(p)}
     ${p ? `<a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.approx || p.lat == null ? encodeURIComponent(p.q || p.name) : p.lat + "," + p.lng}" target="_blank" rel="noopener">구글맵으로 길찾기</a>` : ""}
-    ${home && p && p.id !== S.meta.hotelId && !readOnly ? `<button class="altbtn" data-alt="${next.id}" aria-expanded="${altOpen === next.id}">${altOpen === next.id ? "대안 닫기" : "대신 갈 곳 보기"}</button>` : ""}
+    ${home && p && !isHotel(p) && !readOnly ? `<button class="altbtn" data-alt="${next.id}" aria-expanded="${altOpen === next.id}">${altOpen === next.id ? "대안 닫기" : "대신 갈 곳 보기"}</button>` : ""}
     ${home ? `<div class="row nowlinks">${paneUrl(p) ? `<a class="btn soft sm" href="${paneUrl(p)}" target="_blank" rel="noopener">입구 보기</a>` : ""}<a class="btn soft sm" href="#plan">오늘 일정 전체</a><a class="btn soft sm" href="${bigMapUrl(day)}" target="_blank" rel="noopener">오늘 날씨·지도</a></div>` : ""}</section>${home && altOpen === next.id && p ? altBox(next) : ""}`;
 }
 
@@ -1891,7 +1897,7 @@ function bookingCard(){
   const hotel = placeById(S.meta.hotelId);
   const hotels = [...S.places].sort((a,b) => (b.cat||"").includes("호텔") - (a.cat||"").includes("호텔"));
   return `<details class="sheet more" id="hotel-wrap" ${ui.openHotel ? "open" : ""}>
-    <summary>예약 정보: 항공 ${flights().length ? flights().length + "편" : "미입력"} · 숙소 ${hotel ? esc(hotel.name) : "미정"}</summary>
+    <summary>예약 정보: 항공 ${flights().length ? flights().length + "편" : "미입력"} · 숙소 ${hotel ? esc(hotel.name) : "미정"}${stays().map(s => ` → ${esc((placeById(s.id) || {}).name || "미정")}`).join("")}</summary>
     <h3 class="bk-h">항공편</h3>
     ${flights().length ? `<ul class="bk-list">${flights().map((f, n) => `<li><span class="grow">${esc(flLine(f))}</span>${readOnly ? "" : `<button class="x" data-fldel="${n}" aria-label="이 항공편 지우기">×</button>`}</li>`).join("")}</ul>` : `<div class="muted">아직 없습니다. 둘이 다른 비행기면 사람마다 따로 넣으세요.</div>`}
     ${guessRows().length ? `<div class="alert">일정에 '(가정)'으로 적어 둔 시각이 ${guessRows().length}개 있습니다: ${guessRows().map(i => esc(dayLabel(i.day) + " " + i.title)).join(", ")}. 항공편에 맞게 고치세요.</div>` : ""}
@@ -1907,6 +1913,7 @@ function bookingCard(){
     <select class="field" id="hotel" ${dis()} aria-label="숙소">
       <option value="">미정</option>${hotels.map(p => `<option value="${p.id}" ${p.id===S.meta.hotelId?"selected":""}>${esc(p.name)}</option>`).join("")}
     </select>
+    ${stays().map((s, n) => `<label class="edl">${esc(dayLabel(s.from))} 밤부터<select class="field" data-stay="${n}" ${dis()}><option value="">미정</option>${hotels.map(p => `<option value="${p.id}" ${p.id === s.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>`).join("")}
     <div class="row bk-ci"><label>체크인 <input class="field" id="bk-ci" data-bk="ci" value="${esc(S.meta.ci || "")}" maxlength="5" inputmode="numeric" placeholder="15:00" ${dis()}></label>
       <label>체크아웃 <input class="field" id="bk-co" data-bk="co" value="${esc(S.meta.co || "")}" maxlength="5" inputmode="numeric" placeholder="11:00" ${dis()}></label></div>
     <div class="muted">${hotel ? `<a href="${mapUrl(hotel)}" target="_blank" rel="noopener">구글맵에서 보기</a>. 동선 보기는 여기서 출발합니다.` : "숙소를 고르면 동선 보기가 숙소에서 출발하고, 회화 탭에 택시용 주소 버튼이 생깁니다. 예약한 호텔이 목록에 없으면 Claude에게 호텔 이름을 알려 주세요(일본어 주소까지 넣음)."} 체크인·체크아웃은 예약 확인 메일에 적힌 시각으로 넣으세요.</div>
@@ -1988,7 +1995,7 @@ function render(){
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   const left = Math.round((new Date(2027, 0, 15) - t0) / 864e5);  // same count as the home screen
   $("#dday").textContent = left > 0 ? "D-" + left : left > -5 ? "여행 중" : "다녀옴";
-  const h = placeById(S.meta.hotelId);
+  const h = nightHotel(hereDay());
   $("#hotelline").textContent = h ? "숙소: " + h.name : "숙소 미정";
   // keep the open guide sheet current, but not while its day picker is open under a finger
   const ae = document.activeElement;
@@ -2097,6 +2104,7 @@ document.addEventListener("change", e => {
     toast(`${dayLabel(day)} 일정에 '${p.name}'을(를) 넣었습니다.`);
   }
   else if (el.id === "hotel") saveMeta({hotelId: el.value});
+  else if (d.stay) { const st = stays().map(s => ({...s})); if (st[+d.stay]) { st[+d.stay].id = el.value; saveMeta({stays: st}); } }
   else if (d.bk) { const t = el.value.trim() ? normTime(el.value) : "";
     if (t === null) { el.value = S.meta[d.bk] || ""; toast("시간은 15:00처럼 적어 주세요."); return; }
     el.value = t; if (t !== (S.meta[d.bk] || "")) saveMeta({[d.bk]: t}); }
@@ -2182,7 +2190,7 @@ function tripContext(){
   const plan = DAYS.map(x => `${x.label}${x.tip ? " [" + x.tip + "]" : ""}: ` + (S.plan.filter(i => i.day === x.d).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99")).map(i => `${i.time || "시간미정"} ${i.title}`).join(", ") || "비어 있음")).join("\n");
   const hotel = placeById(S.meta.hotelId);
   return `여행: 커플 2명, 도쿄, 2027년 1월 15일(금)~19일(화) 4박 5일. 한 명은 1/13~15 도쿄 워크숍 후 이미 도쿄에 있고, 다른 한 명이 1/15 오후에 합류.
-숙소: ${hotel ? hotel.name : "미정"}
+숙소: ${hotel ? hotel.name : "미정"}${stays().map(s => `, ${dayLabel(s.from)} 밤부터 ${(placeById(s.id) || {}).name || "미정"}`).join("")}
 구글맵에 저장한 장소(지역별):
 ${Object.entries(byArea).map(([a, ps]) => `- ${a}: ${ps.join(", ")}`).join("\n")}
 현재 일정:
