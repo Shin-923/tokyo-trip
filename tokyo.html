@@ -18,6 +18,9 @@
   // and a key wiped here meant Chrome (and the home-screen app made from it) opened without the trip.
   const inApp = /KAKAOTALK/i.test(navigator.userAgent);
   if (m) { try { localStorage.setItem("tripKey", m[1]); } catch (e) {} if (!inApp) history.replaceState(null, "", location.pathname + "#home"); }
+  // same page, new #k=…: Chrome changes only the #part and does not reload, so save it and reload here
+  addEventListener("hashchange", () => { const k = location.hash.match(/^#k=([A-Za-z0-9_-]{32,})$/); if (!k) return;
+    try { localStorage.setItem("tripKey", k[1]); } catch (e) {} if (!inApp) history.replaceState(null, "", location.pathname + "#home"); location.reload(); });
   let key = null; try { key = localStorage.getItem("tripKey"); } catch (e) {}
   window.__NO_KEY__ = !key;
   window.__OUT__ = inApp && key ? "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.origin + location.pathname + "#k=" + key) : "";

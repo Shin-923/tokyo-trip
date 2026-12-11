@@ -6,8 +6,11 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <script>
 // Old links keep working: the trip key link (#k=…, also unlocks Seoul) and Tokyo screens (#plan, #map…) go straight to the Tokyo app.
-(function () { const h = location.hash;
-  if (/^#k=/.test(h) || /^#(plan|map|places|talk|todo|money)$/.test(h)) location.replace("tokyo.html" + h); })();
+(function () { const go = () => { const h = location.hash;
+  if (/^#k=/.test(h) || /^#(plan|map|places|talk|todo|money)$/.test(h)) location.replace("tokyo.html" + h); };
+  go();
+  // pasting the key link into a tab already on this page only changes the #part: Chrome does not reload, so catch it here
+  addEventListener("hashchange", () => { if (/^#k=/.test(location.hash)) go(); }); })();
 </script>
 <style>
 /* same palette as the Tokyo app: greys + one accent (Tokyo Tower orange) */
