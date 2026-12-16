@@ -285,7 +285,7 @@ ol.stops>li:last-child::before{display:none}
 ol.stops>li.done{opacity:.55}
 .time{width:100%;border:0;background:none;padding:5px 0;font-weight:600;font-variant-numeric:tabular-nums;font-size:15px;min-width:0}
 .time:not(:disabled):hover{background:var(--ai-soft);border-radius:6px}
-.stop-name{font-weight:600;overflow-wrap:anywhere;padding-top:4px}
+.stop-name{font-weight:600;word-break:keep-all;overflow-wrap:anywhere;padding-top:4px}
 .stop-name a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb, var(--ai) 45%, transparent);text-underline-offset:3px}
 .memo{width:100%;box-sizing:border-box;margin-top:6px;border:0;border-bottom:1px dashed var(--line);background:none;padding:4px 0;font-size:14px;color:var(--muted)}
 .memo:focus{color:var(--ink);border-bottom-color:var(--ai)}
@@ -671,7 +671,7 @@ dialog.cf::backdrop{background:rgb(0 0 0 / .45)}
 }
 .exp{font:inherit;font-size:17px;line-height:1;color:var(--ink);background:none;border:0;padding:6px;min-width:32px;min-height:32px;cursor:pointer}
 ol.stops>li:not(.open) .grow{cursor:pointer}
-.note.clamp{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.note.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* thin header: one line, no dates/hotel lines */
 header .kippu .dates,header .kippu .fine{display:none}
 header .kippu{min-height:0}header .kippu .main,header .kippu .stub{padding-top:8px;padding-bottom:8px}
@@ -991,6 +991,7 @@ function viewPlan(){
           ${op && i.was && i.was.title ? `<div class="was">원래: ${esc(i.was.title)}${readOnly ? "" : ` <button class="linkish" data-altundo="${i.id}">되돌리기</button>`}</div>` : ""}
           ${stopWarnings(i, items).map(t => `<span class="alert">${esc(t)}</span>`).join("")}
           ${i.warn ? `<span class="note${op ? "" : " clamp"}${readOnly || !op ? "" : " tapedit"}" data-edf="${i.id}:warn">${esc(i.warn)}</span>` : ""}
+          ${(Array.isArray(i.alts) ? i.alts : []).map(placeById).filter(Boolean).length ? `<div class="cat">${(Array.isArray(i.alts) ? i.alts : []).map(placeById).filter(Boolean).map((q, n) => `<b>${n + 2}순위</b> ${esc(q.name)}`).join(" · ")}</div>` : ""}
           ${i.memo && op ? `<div class="memo-show">메모: ${esc(i.memo)}</div>` : ""}
           ${op ? `<div class="stopacts">${paneUrl(p) ? `<a class="src" href="${paneUrl(p)}" target="_blank" rel="noopener">입구 보기</a>` : ""}${/^https:\/\//.test(i.src || "") ? `<a class="src" href="${esc(i.src)}" target="_blank" rel="noopener">출처${i.checked ? ` ${esc(i.checked)}` : ""}</a>` : ""}
           ${p && !isHotel(p) && !readOnly ? `<button class="altbtn" data-alt="${i.id}" aria-expanded="${altOpen === i.id}">${altOpen === i.id ? "대안 닫기" : "대신 갈 곳"}</button>` : ""}
