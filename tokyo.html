@@ -676,7 +676,7 @@ ol.stops>li:not(.open) .grow{cursor:pointer}
 header .kippu .dates,header .kippu .fine{display:none}
 header .kippu{min-height:0}header .kippu .main,header .kippu .stub{padding-top:8px;padding-bottom:8px}
 header .route .kanji{font-size:22px}header .dd{font-size:18px}header .sync{font-size:11px}
-.subtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--paper);box-shadow:0 0 0 1px var(--line)}
+.subtabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:12px;background:var(--paper);box-shadow:0 0 0 1px var(--line)}
 .subtabs a{text-align:center;padding:9px 0;border-radius:9px;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px}
 .subtabs a[aria-current="page"]{background:var(--ink);color:var(--paper)}
 .nextdl{display:flex;gap:8px;align-items:center;margin-top:14px;padding:10px 14px;border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;max-width:100%}
@@ -808,7 +808,7 @@ nav.tabs a{font-weight:600}
   <a href="#plan" id="nav-plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>일정</a>
   <a href="#map" id="nav-map"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>지도·장소</a>
   <a href="#talk" id="nav-talk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-6 4z"/></svg>회화</a>
-  <a href="#todo" id="nav-todo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>준비·가계부</a>
+  <a href="#book" id="nav-todo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>예약·준비</a>
 </div></nav>
 <div id="toast" hidden></div>
 <dialog id="cf" class="cf" aria-labelledby="cf-msg"><p id="cf-msg"></p><div class="cfrow"><button class="btn soft" data-cf="0">취소</button><button class="btn" data-cf="1">삭제</button></div></dialog>
@@ -978,7 +978,7 @@ function viewPlan(){
       const past = ui.day === todayKey() && i.time && i.time < nowHM() && i.id !== nowId;
       const td = i.todo && S.todos.find(t => t.id === i.todo);  // reservation todo linked to this stop
       const kindTag = p ? ((p.kind || "visit") === "food" ? `<span class="ktag food">식사</span>` : `<span class="ktag visit">구경</span>`) : "";
-      const resv = td ? (td.done ? `<span class="rtag done">예약 완료 ✓</span>` : `<button class="rtag" data-gotodo="1">예약 필요</button>`) : "";
+      const resv = td && !td.done ? `<button class="rtag" data-gotodo="1">${td.opt ? "예약 추천" : "예약 필요"}</button>` : "";
       return `<li class="${i.done ? "done" : ""}${i.id === nowId ? " now" : ""}${op ? " open" : ""}${past ? " past" : ""}" data-id="${i.id}" style="--c:${area(k).c}">
         <input class="time" id="tm-${i.id}" data-time="${i.id}" value="${esc(i.time)}" placeholder="--:--" inputmode="numeric" maxlength="5" ${dis()} aria-label="시간 (예: 13:30)">
         ${tile(p)}
@@ -1924,13 +1924,30 @@ function bookingCard(){
 const doneFold = (items, row) => { const open = items.filter(i => !i.done), done = items.filter(i => i.done);
   return `${open.length ? `<ul class="list">${open.map(row).join("")}</ul>` : `<div class="empty">다 끝났어요.</div>`}${done.length ? `<details class="more donefold"><summary>끝낸 것 ${done.length}개</summary><ul class="list">${done.map(row).join("")}</ul></details>` : ""}`; };
 const prog = items => { const n = items.length, d = items.filter(i => i.done).length; return n ? `<span class="prog"><b>${d}/${n}</b><i style="--p:${Math.round(d / n * 100)}%"></i></span>` : ""; };
+// bookings: todos of kind "book", in trip order; checking one clears the tag on the plan rows linked to it (plan.todo)
+function viewBook(){
+  const at = t => S.plan.filter(i => i.todo === t.id).map(i => i.day + " " + (i.time || "")).sort()[0] || "9";
+  const all = S.todos.filter(i => i.kind === "book").sort((a, b) => (a.done - b.done) || at(a).localeCompare(at(b)));
+  const row = i => { const st = S.plan.filter(x => x.todo === i.id).sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time))[0];
+    return `<li class="${i.done ? "done" : ""}">
+      <input type="checkbox" class="chk" id="td-${i.id}" data-tdone="${i.id}" ${i.done ? "checked" : ""} ${dis()} aria-label="예약함">
+      <div class="grow"><div class="pname">${esc(i.text)}</div>
+        <div class="tags">${i.done ? "" : `<span class="rtag">${i.opt ? "예약 추천" : "예약 필요"}</span>`}${st ? `<button class="linkish" data-goday="${st.day}">${esc(dayLabel(st.day))} ${esc(st.time || "")} 일정 보기</button>` : ""}</div>
+        ${i.detail ? `<div class="cat">${esc(i.detail)}</div>` : ""}</div>
+      ${delBtn("todos/" + i.id) || "<span></span>"}</li>`; };
+  return `${deadlineCard()}
+  <section class="sheet"><div class="row"><h2 class="grow">예약</h2>${prog(all)}</div>
+    <div class="muted">예약하고 체크하면 일정의 '예약 필요' 표시가 사라집니다.</div>
+    ${all.length ? doneFold(all, row) : `<div class="empty">예약할 것이 없습니다.</div>`}
+  </section>`;
+}
 function viewTodo(){
   const all = [...S.todos].sort((a,b) => (a.done - b.done) || (a.createdAt||0) - (b.createdAt||0));
-  const t = all.filter(i => i.kind !== "pack"), pk = all.filter(i => i.kind === "pack");
+  const t = all.filter(i => i.kind !== "pack" && i.kind !== "book"), pk = all.filter(i => i.kind === "pack");
   const left = t.filter(i => !i.done).length, pleft = pk.filter(i => !i.done).length;
   return `${deadlineCard()}
   ${bookingCard()}
-  <section class="sheet"><div class="row"><h2 class="grow">예약·할 일</h2>${prog(t)}</div>
+  <section class="sheet"><div class="row"><h2 class="grow">할 일</h2>${prog(t)}</div>
     ${t.length ? doneFold(t, i => `<li class="${i.done?"done":""}">
       <input type="checkbox" class="chk" id="td-${i.id}" data-tdone="${i.id}" ${i.done?"checked":""} ${dis()} aria-label="완료">
       <div class="grow"><div class="pname">${esc(i.text)}</div>${i.detail ? `<div class="cat">${esc(i.detail)}</div>` : ""}</div>
@@ -1947,7 +1964,7 @@ function viewTodo(){
   <div class="muted build">앱 버전 ${BUILD} · 화면이 예전 그대로면 아래로 당겨 새로고침<br>크롬 <b>⋮ → 홈 화면에 추가</b>로 아이콘을 만들어 두면 편해요</div>`;
 }
 
-const BUILD = "12/11 10:00";  // bump on every publish
+const BUILD = "12/17 03:00";  // bump on every publish
 const isKRW = e => e.cur === "KRW";  // rows without cur are yen (older rows)
 const wonTxt = v => Math.round(Number(v) || 0).toLocaleString("ko-KR") + "원";
 // travel ledger: the two of us share one wallet, so no who-owes-whom. Yen and won add up via the typed rate.
@@ -1978,16 +1995,17 @@ function viewMoney(){
 }
 
 /* ---------- render ---------- */
-const VIEWS = {home: viewHome, plan: viewPlan, map: viewMap, places: viewPlaces, talk: viewTalk, todo: viewTodo, money: viewMoney};
+const VIEWS = {home: viewHome, plan: viewPlan, map: viewMap, places: viewPlaces, talk: viewTalk, todo: viewTodo, money: viewMoney, book: viewBook};
 function tab(){ const h = location.hash.slice(1); return VIEWS[h] ? h : "home"; }
 // KakaoTalk in-app browser keeps old copies and is not signed in to Claude: send people to a real browser
 const APP_URL = "https://shin-923.github.io/tokyo-trip/tokyo.html";
 const kakaoBanner = () => window.__NO_KEY__ ? `<div class="banner"><b>여행 열쇠가 없는 주소로 열렸습니다.</b> 카톡에서 링크를 <b>길게 눌러 복사</b>한 뒤, 지금 이 브라우저(크롬) 주소창에 붙여 넣어 한 번 열어 주세요. 끝에 #k=…가 붙어 있어야 합니다. 그다음부터는 홈 화면 앱에서도 그냥 열립니다.</div>` : window.__EMPTY_TRIP__ ? `<div class="banner"><b>이 열쇠로는 일정이 하나도 없습니다.</b> 링크를 끝까지 복사했는지 확인하고, 크롬 주소창에 다시 붙여 넣어 열어 주세요. 이 상태에서 고친 내용은 상대방 폰에 보이지 않습니다.</div>` : window.__OUT__ ? `<div class="banner"><b>카톡 안에서 열려 있습니다.</b> 홈 화면 앱으로 쓰려면 <a href="${window.__OUT__}">기본 브라우저로 열기</a>를 누른 뒤, 거기서 ⋮ → 홈 화면에 추가 하세요.</div>` : "";
 function render(){
   const t = tab();
-  const NAV = {places: "map", money: "todo"}, cur = NAV[t] || t;
+  const NAV = {places: "map", money: "todo", book: "todo"}, cur = NAV[t] || t;
   document.querySelectorAll("nav.tabs a").forEach(a => { if (a.id === "nav-" + cur) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  const pair = {map: [["map", "지도"], ["places", "장소 목록"]], places: [["map", "지도"], ["places", "장소 목록"]], todo: [["todo", "준비"], ["money", "가계부"]], money: [["todo", "준비"], ["money", "가계부"]]}[t];
+  const TM = [["book", "예약"], ["todo", "준비"], ["money", "가계부"]];
+  const pair = {map: [["map", "지도"], ["places", "장소 목록"]], places: [["map", "지도"], ["places", "장소 목록"]], todo: TM, money: TM, book: TM}[t];
   const sub = pair ? `<div class="subtabs" role="group">${pair.map(([k, l]) => `<a href="#${k}" aria-current="${k === t ? "page" : "false"}">${l}</a>`).join("")}</div>` : "";
   const keep = document.activeElement && document.activeElement.id;
   document.body.dataset.tab = t;
@@ -2046,11 +2064,12 @@ document.addEventListener("click", e => {
   else if (b.id === "tk-clear") { ui.talk = {...ui.talk, q: "", out: "", read: "", back: ""}; store.set("ui", ui); render(); $("#tk-in") && $("#tk-in").focus(); }
   else if (b.id === "save-offline") saveOffline();
   else if (b.dataset.guide) getGuide(b.dataset.guide);
+  else if (b.dataset.goday) { ui.day = b.dataset.goday; store.set("ui", ui); location.hash = "plan"; }
   else if (b.dataset.day) { ui.day = b.dataset.day; store.set("ui", ui); render(); }
   else if (b.dataset.area) { ui.area = b.dataset.area; store.set("ui", ui); render(); }
   else if (b.dataset.kind) { ui.kind = b.dataset.kind; store.set("ui", ui); render(); }
   else if (b.dataset.gosos) $("#sos").scrollIntoView({behavior: "smooth", block: "start"});
-  else if (b.dataset.gotodo) { location.hash = "todo"; }
+  else if (b.dataset.gotodo) { location.hash = "book"; }
   else if (b.dataset.exp) { const id = b.dataset.exp; if (openStops.has(id)) { openStops.delete(id); openEdits.delete(id); if (altOpen === id) altOpen = null; } else openStops.add(id); render(); }
   else if (b.dataset.tedit) { titleEdit = b.dataset.tedit; render(); const t = $("#te-" + titleEdit); if (t) { t.focus(); t.select(); } }
   else if (b.dataset.alt) { altOpen = altOpen === b.dataset.alt ? null : b.dataset.alt; render(); }
