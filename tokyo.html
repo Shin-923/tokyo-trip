@@ -1933,7 +1933,8 @@ function viewBook(){
       <input type="checkbox" class="chk" id="td-${i.id}" data-tdone="${i.id}" ${i.done ? "checked" : ""} ${dis()} aria-label="예약함">
       <div class="grow"><div class="pname">${esc(i.text)}</div>
         <div class="tags">${i.done ? "" : `<span class="rtag">${i.opt ? "예약 추천" : "예약 필요"}</span>`}${st ? `<button class="linkish" data-goday="${st.day}">${esc(dayLabel(st.day))} ${esc(st.time || "")} 일정 보기</button>` : ""}</div>
-        ${i.detail ? `<div class="cat">${esc(i.detail)}</div>` : ""}</div>
+        ${i.detail ? `<div class="cat">${esc(i.detail)}</div>` : ""}
+        ${/^(https:\/\/|tel:)/.test(i.link || "") ? `<a class="btn sm" style="display:inline-block;margin-top:6px;text-decoration:none" href="${esc(i.link)}" target="_blank" rel="noopener">${i.link.startsWith("tel:") ? "전화 걸기" : "예약하러 가기"} ›</a>` : ""}</div>
       ${delBtn("todos/" + i.id) || "<span></span>"}</li>`; };
   return `${deadlineCard()}
   <section class="sheet"><div class="row"><h2 class="grow">예약</h2>${prog(all)}</div>
@@ -1964,7 +1965,7 @@ function viewTodo(){
   <div class="muted build">앱 버전 ${BUILD} · 화면이 예전 그대로면 아래로 당겨 새로고침<br>크롬 <b>⋮ → 홈 화면에 추가</b>로 아이콘을 만들어 두면 편해요</div>`;
 }
 
-const BUILD = "12/17 03:00";  // bump on every publish
+const BUILD = "12/17 04:00";  // bump on every publish
 const isKRW = e => e.cur === "KRW";  // rows without cur are yen (older rows)
 const wonTxt = v => Math.round(Number(v) || 0).toLocaleString("ko-KR") + "원";
 // travel ledger: the two of us share one wallet, so no who-owes-whom. Yen and won add up via the typed rate.
