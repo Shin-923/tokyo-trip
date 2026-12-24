@@ -968,7 +968,7 @@ function viewPlan(){
   ${nowCard(items)}
   <section class="sheet">
     <div class="dayhead"><div class="grow"><h2><span class="d">${esc(day.label)}요일</span></h2><div class="muted">${items.length ? `일정 ${items.length}개` : "일정 없음"}${day.tip ? ` · ${esc(day.tip)}` : ""}</div></div>
-      <div class="dayacts">${items.some(i => { const p = placeById(i.placeId); return p && p.lat != null && !isHotel(p); }) ? `<a class="btn soft" href="trailer.html?day=${ui.day}">▶ 미리 걷기</a>` : ""}${route ? `<a class="btn soft" href="${route}" target="_blank" rel="noopener">구글맵으로 동선 보기</a>` : ""}<a class="btn soft sm" href="${bigMapUrl(ui.day)}" target="_blank" rel="noopener" title="16일 전부터 예보가 나옵니다">날씨</a></div></div>
+      <div class="dayacts">${items.some(i => { const p = placeById(i.placeId); return p && p.lat != null && !isHotel(p); }) ? `<a class="btn soft" href="trailer.html?day=${ui.day}">▶ 미리 걷기</a><a class="btn soft" href="map3d.html?day=${ui.day}">3D 지도</a>` : ""}${route ? `<a class="btn soft" href="${route}" target="_blank" rel="noopener">구글맵으로 동선 보기</a>` : ""}<a class="btn soft sm" href="${bigMapUrl(ui.day)}" target="_blank" rel="noopener" title="16일 전부터 예보가 나옵니다">날씨</a></div></div>
     ${wxDay(ui.day, hotel)}
     ${flFor(ui.day).map(f => `<div class="flline">${ico("plane")}<span>${esc(flLine(f))}</span></div>`).join("")}
     ${items.length ? `<ol class="stops">${items.map((i, n) => {
@@ -1043,6 +1043,7 @@ function viewHome(){
     <a class="days" href="trailer.html" aria-label="도쿄까지 ${left}일, 예고편 보기">${left}<small>일</small><i class="play" aria-hidden="true"></i></a>
     <span class="hms" id="hms">${hmsLeft()}</span>
     <span class="when">2027. 1. 15 (금) – 1. 19 (화)</span>
+    <a class="btn soft" href="map3d.html">3D 지도로 도쿄 보기</a>
     ${(() => { const nd = S.todos.filter(x => !x.done && typeof x.due === "string" && new Date(x.due) > new Date()).sort((a, b) => a.due.localeCompare(b.due))[0];
       return nd ? `<a class="nextdl" href="#todo"><b>D-${Math.max(0, Math.ceil((new Date(nd.due) - Date.now()) / 864e5))}</b>${esc(nd.text)} ›</a>` : ""; })()}</section>`;
 }
@@ -1133,7 +1134,8 @@ function viewMap(){
           <a class="btn soft" href="${dirUrl(best.tour.slice(0, 10))}" target="_blank" rel="noopener">이 순서로 구글맵 열기</a></section>`
       : `<div class="muted">지금 순서가 이미 거의 가장 짧은 동선입니다 (직선거리 합 ${cur.toFixed(1)}km).</div>`;
   }
-  return `<div class="areas" role="group" aria-label="지도에 표시할 날짜와 종류">
+  return `<a class="btn soft" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px" href="map3d.html${md === "all" ? "" : "?day=" + md}">3D 지도로 보기 (실제 건물)</a>
+  <div class="areas" role="group" aria-label="지도에 표시할 날짜와 종류">
     <button class="area all" data-mapday="all" aria-pressed="${md === "all"}">저장한 곳 전부</button>
     ${DAYS.map(x => `<button class="area all" data-mapday="${x.d}" aria-pressed="${md === x.d}">${x.label}</button>`).join("")}
     ${md === "all" ? `<span class="chipsep" aria-hidden="true"></span>${[["food","먹을 곳"],["visit","가볼 곳"]].map(([k, l]) => `<button class="area all" data-mapkind="${mk === k ? "all" : k}" aria-pressed="${mk === k}">${l}</button>`).join("")}` : ""}</div>
@@ -1875,6 +1877,7 @@ function viewPlaces(){
   <input class="field" id="pl-q" type="search" placeholder="이름으로 찾기: 라멘, 스시, 긴자…" value="${esc(ui.plq || "")}" autocomplete="off">
   <div class="areas" role="group" aria-label="지역">
     <button class="area all" data-area="all" aria-pressed="${sel==="all"}">전체 <small>${pool.length}</small></button>
+    <button class="area all" data-plq="야식" aria-pressed="${ui.plq === "야식"}">야식 <small>${S.places.filter(p => (p.cat || "").includes("야식")).length}</small></button>
     ${keys.map(k => `<button class="area" data-area="${k}" aria-pressed="${sel===k}">${badge(k, true)}${area(k).name} <small>${counts[k]}</small></button>`).join("")}
   </div>
   ${sel === "all" ? (keys.length ? `<div class="muted">지역을 고르면 그 지역 꿀팁${sample ? "과 AI 추천이 자동으로" : "이"} 나옵니다.</div>` : "") : (autoTips(sel), tipCard(sel))}
@@ -1965,7 +1968,7 @@ function viewTodo(){
   <div class="muted build">앱 버전 ${BUILD} · 화면이 예전 그대로면 아래로 당겨 새로고침<br>크롬 <b>⋮ → 홈 화면에 추가</b>로 아이콘을 만들어 두면 편해요</div>`;
 }
 
-const BUILD = "12/17 04:00";  // bump on every publish
+const BUILD = "12/25 01:00";  // bump on every publish
 const isKRW = e => e.cur === "KRW";  // rows without cur are yen (older rows)
 const wonTxt = v => Math.round(Number(v) || 0).toLocaleString("ko-KR") + "원";
 // travel ledger: the two of us share one wallet, so no who-owes-whom. Yen and won add up via the typed rate.
@@ -2067,6 +2070,7 @@ document.addEventListener("click", e => {
   else if (b.dataset.guide) getGuide(b.dataset.guide);
   else if (b.dataset.goday) { ui.day = b.dataset.goday; store.set("ui", ui); location.hash = "plan"; }
   else if (b.dataset.day) { ui.day = b.dataset.day; store.set("ui", ui); render(); }
+  else if (b.dataset.plq) { ui.plq = ui.plq === b.dataset.plq ? "" : b.dataset.plq; ui.area = "all"; store.set("ui", ui); render(); }  // late-night chip: toggles the places search
   else if (b.dataset.area) { ui.area = b.dataset.area; store.set("ui", ui); render(); }
   else if (b.dataset.kind) { ui.kind = b.dataset.kind; store.set("ui", ui); render(); }
   else if (b.dataset.gosos) $("#sos").scrollIntoView({behavior: "smooth", block: "start"});

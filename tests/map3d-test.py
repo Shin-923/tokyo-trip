@@ -1,0 +1,37 @@
+# 3D map page in a real (headed, GPU) browser: headless Chromium cannot compile Cesium's shaders. Key goes into localStorage, never the URL.
+import json, sys
+from playwright.sync_api import sync_playwright
+KEY = open(sys.argv[1], encoding="utf-8").read().strip(); BASE = sys.argv[2]; errs = []; bad = 0
+def ok(c, m):
+    global bad; bad += not c; print("PASS" if c else "FAIL", m)
+loaded = "(() => { const ps = __v.scene.primitives; let n = 0, all = true; for (let i = 0; i < ps.length; i++) { const t = ps.get(i); if (t.tilesLoaded !== undefined) { n++; all = all && t.tilesLoaded; } } return n >= 6 && all; })()"
+with sync_playwright() as p:
+    b = p.chromium.launch(headless=False, args=["--ignore-gpu-blocklist"])
+    for name, vp in (("ipad", {"width": 1180, "height": 820}), ("phone", {"width": 390, "height": 844})):
+        ctx = b.new_context(viewport=vp, has_touch=name == "phone"); ctx.add_init_script("try{localStorage.setItem('tripKey', %s)}catch(e){}" % json.dumps(KEY))
+        pg = ctx.new_page(); pg.on("console", lambda m: m.type in ("error", "warning") and errs.append(m.type + ": " + m.text[:200])); pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
+        pg.on("response", lambda r: r.status >= 400 and errs.append(f"{r.status} {r.url[:120]}"))
+        pg.goto(BASE + "map3d.html?day=2027-01-16"); pg.wait_for_selector(".stop", timeout=60000)
+        ok(pg.locator(".stop").count() >= 5 and pg.locator("#msg").is_hidden(), f"{name}: day opens with {pg.locator('.stop').count()} stop cards, no error message")
+        pg.locator(".stop").nth(1).click(); pg.wait_for_function(loaded, timeout=90000); pg.wait_for_timeout(2500)
+        ok(pg.locator(".stop").nth(1).get_attribute("aria-pressed") == "true" and pg.locator(".cesium-widget-errorPanel").count() == 0, f"{name}: flew to a stop, all building tiles loaded, no render error")
+        gpu = pg.evaluate("(() => { const ps = __v.scene.primitives; let m = 0; for (let i = 0; i < ps.length; i++) m += ps.get(i).totalMemoryUsageInBytes || 0; return Math.round(m / 1048576); })()")
+        ok(gpu < 700, f"{name}: building GPU memory {gpu} MB (< 700)")
+        pg.screenshot(path=f"m3-{name}.png")
+        if name == "ipad":
+            pg.click('button[data-d="2027-01-18"]'); pg.wait_for_timeout(1500); pg.locator(".stop", has_text="후지큐 하이랜드").first.click(); pg.wait_for_timeout(25000)
+            g = pg.evaluate("__v.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(138.7797, 35.4867))"); ok(g is not None and 700 < g < 1000, f"Fuji-Q stands on real terrain: ground {g and round(g)} m")
+            fj = pg.evaluate("Cesium.sampleTerrain(__v.terrainProvider, 12, [Cesium.Cartographic.fromDegrees(138.7274, 35.3606)]).then(c => c[0].height)"); ok(fj and fj > 3500, f"Mt. Fuji summit {fj and round(fj)} m")
+            pg.screenshot(path="m3-fujiq.png")
+            n = pg.evaluate("window.__extra || 0"); ok(n > 1000, f"Narita and Fuji-Q block buildings drawn: {n}")
+            pg.click('button[data-d="2027-01-19"]'); pg.wait_for_timeout(1500); pg.locator(".stop", has_text="나리타").first.click(); pg.wait_for_timeout(9000); pg.screenshot(path="m3-day19.png")
+            ok(pg.locator(".cesium-widget-errorPanel").count() == 0, "1/19 stop view renders without error")
+            pg.click('button[data-d=""]'); pg.wait_for_timeout(2500); ok(pg.locator(".stop").count() == 0, "all-days view has no stop cards")
+            pg.click("#mode"); ok("모든 건물" in pg.locator("#dlg-now").inner_text() and pg.locator("#tex").is_visible(), "quality dialog shows the mode and the wall-photo switch"); pg.click("#g-x")
+            pg.goto(BASE + "tokyo.html#home"); pg.wait_for_timeout(3500); ok(pg.locator('a[href="map3d.html"]').count() == 1, "home has the 3D map button")
+            pg.goto(BASE + "tokyo.html#plan"); pg.wait_for_timeout(1500); pg.click('button[data-day="2027-01-16"]'); pg.wait_for_timeout(700)
+            ok(pg.locator('a[href="map3d.html?day=2027-01-16"]').count() == 1, "plan tab has the 3D map button for that day")
+            pg.goto(BASE + "tokyo.html#map"); pg.wait_for_timeout(1500); ok(pg.locator('a[href^="map3d.html"]').count() == 1, "map tab has the 3D map button")
+        ctx.close()
+    b.close()
+print("console errors/warnings:", errs or 0); sys.exit(1 if bad or errs else 0)

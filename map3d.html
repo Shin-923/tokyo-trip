@@ -1,0 +1,214 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0e10"><meta name="robots" content="noindex">
+<title>도쿄, 둘이서 · 3D 지도</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css">
+<script>window.CESIUM_BASE_URL = "https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/";</script>
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
+<style>
+/* 3D map: the real city carries the picture; the chrome is white text on dark panels, same as the trailer. */
+:root{--accent:#ea580c;--f:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#0e0e10;color:#fff;font-family:var(--f);overflow:hidden;-webkit-tap-highlight-color:transparent}
+#map{position:fixed;inset:0}
+.top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 8px;display:flex;gap:6px;align-items:center;background:linear-gradient(#000a,#0000);pointer-events:none}
+.top>*{pointer-events:auto}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1}
+button,a.b{font:500 14px/1 var(--f);color:#fff;background:#18181bd9;border:1px solid #ffffff33;border-radius:99px;min-height:44px;padding:0 14px;white-space:nowrap;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);font-weight:700}
+button:focus-visible,a.b:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.bot{position:fixed;left:0;right:0;bottom:0;padding:8px 8px calc(env(safe-area-inset-bottom,0px) + 22px);background:linear-gradient(#0000,#000b)}
+.stops{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory}
+.stop{flex:none;width:min(240px,70vw);scroll-snap-align:start;text-align:left;border-radius:14px;min-height:64px;padding:8px 12px;display:block;white-space:normal;line-height:1.3}
+.stop small{display:block;color:#ffffffb0;font-size:12px;margin-bottom:2px;font-variant-numeric:tabular-nums}
+.stop[aria-pressed="true"] small{color:#fff}
+.msg{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 64px);background:#18181be6;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45}
+dialog{background:#18181b;color:#fff;border:1px solid #ffffff33;border-radius:16px;max-width:min(420px,92vw);padding:16px;font-size:14px;line-height:1.5}
+dialog::backdrop{background:#0009}
+dialog input{width:100%;min-height:44px;margin:8px 0;padding:0 10px;border-radius:10px;border:1px solid #ffffff55;background:#0e0e10;color:#fff;font:14px var(--f)}
+dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.cesium-viewer-bottom{bottom:calc(env(safe-area-inset-bottom,0px) + 2px)!important}
+</style></head><body>
+<div id="map"></div>
+<div class="top"><a class="b" href="tokyo.html#map" aria-label="앱으로 돌아가기">‹</a><div class="chips" id="days" role="group" aria-label="날짜"></div><button id="mode" aria-label="화질 설정">화질</button></div>
+<div class="msg" id="msg" hidden></div>
+<div class="bot"><div class="stops" id="stops"></div></div>
+<dialog id="dlg">
+  <b>화질</b>
+  <p id="dlg-now"></p>
+  <p>구글 실사 3D(구글 어스 화질)는 본인 구글 클라우드의 Map Tiles API 키가 있어야 합니다. 키는 이 기기에만 저장되고 다른 곳으로 보내지 않습니다.</p>
+  <label for="gkey">Map Tiles API 키</label><input id="gkey" type="password" autocomplete="off" spellcheck="false">
+  <div class="row"><button id="tex"></button></div>
+  <div class="row" style="margin-top:8px"><button id="g-off">키 지우기</button><button id="g-on" aria-pressed="true">저장하고 실사로 보기</button><button id="g-x">닫기</button></div>
+</dialog>
+<script>
+const CFG = {"url":"https://ovibsxqkupwjcuhteodi.supabase.co","anonKey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92aWJzeHFrdXB3amN1aHRlb2RpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3Nzc2MzcsImV4cCI6MjExMTM1MzYzN30.SmN6s9BSp6y4pRPwQZiQMZbO8NxUE83I2BX7KnmCZCQ"};
+const DAYS = ["2027-01-15", "2027-01-16", "2027-01-17", "2027-01-18", "2027-01-19"], DOW = "금토일월화";
+// PLATEAU (국토교통성) open 3D city models, textured LOD2, 2025 edition. No key. Listed in api.plateauview.mlit.go.jp/datacatalog.
+const PLATEAU = ["09/83a3f6-6605-477c-84dc-a973008b5a27/13102_chuo-ku_pref_2025_citygml_1_op_bldg_3dtiles_13102_chuo-ku_lod2",
+  "28/07d0a1-b6be-46ef-bd87-4f0683b5ef6e/13101_chiyoda-ku_pref_2025_citygml_1_op_bldg_3dtiles_13101_chiyoda-ku_lod2",
+  "b5/b5f79e-0c6c-4fc7-adde-6522014243a2/13103_minato-ku_pref_2025_citygml_1_op_bldg_3dtiles_13103_minato-ku_lod2",
+  "bd/b65e04-6bec-44ac-9320-da09ce196d06/13104_shinjuku-ku_pref_2025_citygml_1_op_bldg_3dtiles_13104_shinjuku-ku_lod2",
+  "75/76c6bc-df54-4bf4-a869-b513526b5bd2/13106_taito-ku_city_2025_citygml_1_op_bldg_3dtiles_lod2",
+  "16/b016d3-42ef-4428-ad99-d229310b39fd/13113_shibuya-ku_pref_2025_citygml_1_op_bldg_3dtiles_13113_shibuya-ku_lod2",
+  "1b/b26cf7-16e5-41a8-8867-7e4cccbb9d10/13120_nerima-ku_pref_2025_citygml_1_op_bldg_3dtiles_13120_nerima-ku_lod2"];  // Nerima: the Harry Potter studio
+// Same models without wall photos: a tenth of the size, so every small building fits in memory. The aerial photo is draped over them.
+const PLAIN = ["92/43303e-6eb5-44ad-b65f-e21e63bdf98a/13102_chuo-ku_pref_2025_citygml_1_op_bldg_3dtiles_13102_chuo-ku_lod2_no_texture",
+  "72/e900e5-938c-4376-a9de-a124b270880c/13101_chiyoda-ku_pref_2025_citygml_1_op_bldg_3dtiles_13101_chiyoda-ku_lod2_no_texture",
+  "c7/1aabcb-eb54-4cfe-9b75-3a6458c9d29e/13103_minato-ku_pref_2025_citygml_1_op_bldg_3dtiles_13103_minato-ku_lod2_no_texture",
+  "60/2ddca9-285f-422c-b8e6-70661dfc6d49/13104_shinjuku-ku_pref_2025_citygml_1_op_bldg_3dtiles_13104_shinjuku-ku_lod2_no_texture",
+  "89/471b74-c5ca-4673-afaa-c194d18b5c8c/13106_taito-ku_city_2025_citygml_1_op_bldg_3dtiles_lod2_no_texture",
+  "4c/92c509-8082-47cb-9c0c-cab712d49dbd/13113_shibuya-ku_pref_2025_citygml_1_op_bldg_3dtiles_13113_shibuya-ku_lod2_no_texture",
+  "e2/1a7f05-4810-4330-a66d-24956da0040b/13120_nerima-ku_pref_2025_citygml_1_op_bldg_3dtiles_13120_nerima-ku_lod2_no_texture"];
+const GEOID = 36.7;  // PLATEAU heights are above sea level, Cesium's are above the ellipsoid: Tokyo differs by about 36.7 m
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const say = t => { $("msg").textContent = t || ""; $("msg").hidden = !t; };
+const gkey = () => { try { return localStorage.getItem("gmapsTilesKey") || ""; } catch (e) { return ""; } };
+
+// same source as the trailer: shared rows when online (3 s at most), else the app's own cached copy
+async function loadTrip() {
+  let c = null; try { c = JSON.parse(localStorage.getItem("cache")); } catch (e) {}
+  const local = c && Array.isArray(c.plan) && c.plan.length ? c : null;
+  let key = null; try { key = localStorage.getItem("tripKey"); } catch (e) {}
+  if (!key || !CFG || !navigator.onLine) return local;
+  try {
+    const r = await fetch(CFG.url.replace(/\/$/, "") + "/rest/v1/docs?select=col,id,data&col=in.(plan,places,meta)", {headers: {apikey: CFG.anonKey, authorization: "Bearer " + CFG.anonKey, "x-trip": key}, signal: AbortSignal.timeout(3000)});
+    if (!r.ok) return local;
+    const o = {plan: [], places: [], meta: {}};
+    (await r.json()).forEach(x => { if (x.col === "meta") o.meta = x.data; else o[x.col].push({id: x.id, ...x.data}); });
+    return o.plan.length ? o : local;
+  } catch (e) { return local; }
+}
+
+(async () => {
+  const trip = await loadTrip();
+  if (!trip) return say("일정을 불러오지 못했습니다. 앱(tokyo.html)을 한 번 연 뒤 다시 들어와 주세요.");
+  if (!window.Cesium) return say("3D 지도를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.");
+  const P = Object.fromEntries(trip.places.map(p => [p.id, p]));
+  const stopsOf = d => trip.plan.filter(i => i.day === d && P[i.placeId] && P[i.placeId].lat != null).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+  const phone = Math.min(innerWidth, innerHeight) < 600;
+
+  Cesium.Ion.defaultAccessToken = undefined;
+  const photo = new Cesium.UrlTemplateImageryProvider({url: "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg", maximumLevel: 18, credit: "국토지리원(国土地理院) 항공사진"});
+  // GSI has no tiles outside Japan or below zoom 5 (404s): hand Cesium a blank tile there instead of asking
+  const blank = document.createElement("canvas"); blank.width = blank.height = 1;
+  const ask = photo.requestImage.bind(photo), inJp = (x, y, z) => { const n = 2 ** z, lng = (x + .5) / n * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + .5) / n))) * 180 / Math.PI; return lng > 122 && lng < 154 && lat > 20 && lat < 46; };
+  photo.requestImage = (x, y, z, r) => z >= 5 && inJp(x, y, z) ? ask(x, y, z, r) : Promise.resolve(blank);
+  // Real ground shape from GSI elevation tiles (10 m survey), so Fuji-Q sits under a real Mt. Fuji. Heights are above sea level,
+  // the same datum the buildings end up on after the GEOID shift. Only the inland box around Fuji (zoom 9..14): sea tiles do not exist (404),
+  // and Tokyo stays flat as before. Heights fade to 0 over the last 0.1 degree so the box edge is a slope, not a cliff.
+  const BOX = [138.4, 35.17, 139.0, 35.75], lngOf = (x, z) => x / 2 ** z * 360 - 180, latOf = (y, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))) * 180 / Math.PI;
+  const N = 64, flat = new Float32Array(N * N), cv = Object.assign(document.createElement("canvas"), {width: N, height: N}), cx = cv.getContext("2d", {willReadFrequently: true});
+  cx.imageSmoothingEnabled = false;  // elevation is packed into RGB: blending neighbours would corrupt it
+  const terrain = new Cesium.CustomHeightmapTerrainProvider({width: N, height: N, tilingScheme: new Cesium.WebMercatorTilingScheme(), callback: (x, y, z) => {
+    if (z > 14) return undefined;
+    const w = lngOf(x, z), e = lngOf(x + 1, z), n = latOf(y, z), so = latOf(y + 1, z);
+    if (z < 9 || w < BOX[0] || e > BOX[2] || so < BOX[1] || n > BOX[3]) return flat;
+    return new Promise(done => { const im = new Image(); im.crossOrigin = "anonymous";
+      im.onload = () => { cx.clearRect(0, 0, N, N); cx.drawImage(im, 0, 0, N, N); const d = cx.getImageData(0, 0, N, N).data, h = new Float32Array(N * N);
+        for (let i = 0; i < N * N; i++) { const v = d[i * 4] * 65536 + d[i * 4 + 1] * 256 + d[i * 4 + 2], lng = w + (e - w) * (i % N) / (N - 1), lat = n + (so - n) * (i / N | 0) / (N - 1);
+          const edge = Math.max(0, Math.min(1, Math.min(lng - BOX[0], BOX[2] - lng, lat - BOX[1], BOX[3] - lat) / .1));
+          h[i] = v === 8388608 ? 0 : (v > 8388608 ? v - 16777216 : v) * .01 * edge; }
+        done(h); };
+      im.onerror = () => done(flat);
+      im.src = `https://cyberjapandata.gsi.go.jp/xyz/dem_png/${z}/${x}/${y}.png`; }); }});
+  const viewer = new Cesium.Viewer("map", {terrainProvider: terrain, baseLayer: new Cesium.ImageryLayer(photo), baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false, navigationHelpButton: false,
+    animation: false, timeline: false, fullscreenButton: false, infoBox: false, selectionIndicator: false, msaaSamples: phone ? 1 : 2});
+  const scene = viewer.scene;
+  window.__v = viewer;  // for the browser test
+  viewer.resolutionScale = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
+  scene.postProcessStages.fxaa.enabled = true;
+  scene.globe.enableLighting = true; scene.highDynamicRange = false; scene.fog.enabled = true; scene.skyAtmosphere.show = true;
+  viewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2027-01-16T05:30:00Z");  // 14:30 in Tokyo: low winter sun, long soft shadows
+  viewer.clock.shouldAnimate = false;
+
+  // buildings: Google photorealistic tiles when the user stored their own key, else PLATEAU textured models on the aerial photo
+  // a close look at Ginza with everything at full detail overran GPU memory (context lost): cap the tile cache and let far tiles stay coarse
+  // Detail is bounded by memory, not by a fixed setting: Cesium coarsens tiles by itself once the cache cap is hit, so small buildings show wherever memory allows.
+  const touch = matchMedia("(pointer:coarse)").matches, mb = (phone ? 64 : touch ? 128 : 256) * 1048576;
+  const tOpt = {maximumScreenSpaceError: phone ? 12 : touch ? 8 : 4, cacheBytes: mb, maximumCacheOverflowBytes: mb, dynamicScreenSpaceError: touch};
+  let real = false;
+  if (gkey()) try {
+    scene.primitives.add(await Cesium.createGooglePhotorealistic3DTileset({key: gkey(), onlyUsingWithGoogleGeocoder: true}, tOpt));
+    scene.globe.show = false; real = true;
+  } catch (e) { console.warn("google tiles", e); say("구글 실사 3D를 불러오지 못했습니다(키 또는 결제 설정 확인). 기본 화질로 엽니다."); }
+  if (!real) {
+    const down = Cesium.Matrix4.fromTranslation(Cesium.Cartesian3.multiplyByScalar(Cesium.Cartesian3.normalize(Cesium.Cartesian3.fromDegrees(139.76, 35.68), new Cesium.Cartesian3()), -GEOID, new Cesium.Cartesian3()));
+    const tex = new URLSearchParams(location.search).has("tex");
+    (tex ? PLATEAU : PLAIN).forEach(async id => { try {
+      const t = await Cesium.Cesium3DTileset.fromUrl("https://assets.cms.plateau.reearth.io/assets/" + id + "/tileset.json", tOpt);
+      t.modelMatrix = down; scene.primitives.add(t);
+      if (!tex) t.imageryLayers.add(new Cesium.ImageryLayer(photo));
+    } catch (e) { console.warn("plateau", id.slice(40, 70), e); } });
+    viewer.creditDisplay.addStaticCredit(new Cesium.Credit("3D 건물: 국토교통성 PLATEAU"));
+    // Narita airport and Fuji-Q have no survey models: stand their OpenStreetMap outlines up as plain blocks, and show where the coaster tracks run.
+    // ponytail: block heights are a guess where the map has none (one storey), and tracks are drawn flat 15 m up; real models need Google mode.
+    fetch("map3d-extra.json").then(r => r.json()).then(async sites => {
+      const inst = [], tones = ["#d9d6cf", "#c9ccd0", "#e4e1da", "#bfc3c7"];
+      for (const s of sites) {
+        const ll = (a, i) => [s.o[0] + a[i] / 1e5, s.o[1] + a[i + 1] / 1e5], cs = s.b.map(b => Cesium.Cartographic.fromDegrees(...ll(b, 1)));
+        await Cesium.sampleTerrain(terrain, 13, cs);
+        s.b.forEach((b, k) => { const deg = []; for (let i = 1; i < b.length; i += 2) deg.push(...ll(b, i)); const g = cs[k].height || 0;
+          inst.push(new Cesium.GeometryInstance({geometry: new Cesium.PolygonGeometry({polygonHierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(deg)), height: g - 4, extrudedHeight: g + b[0], vertexFormat: Cesium.PerInstanceColorAppearance.VERTEX_FORMAT}),
+            attributes: {color: Cesium.ColorGeometryInstanceAttribute.fromColor(Cesium.Color.fromCssColorString(tones[k % 4]))}})); });
+        const g0 = cs.length ? cs.reduce((a, c) => a + (c.height || 0), 0) / cs.length : 0;
+        s.t.forEach(t => { const d = []; for (let i = 0; i < t.length; i += 2) d.push(...ll(t, i), g0 + 15); viewer.entities.add({polyline: {positions: Cesium.Cartesian3.fromDegreesArrayHeights(d), width: 3, material: Cesium.Color.fromCssColorString("#e5484d")}}); });
+        s.n.forEach(n => viewer.entities.add({position: Cesium.Cartesian3.fromDegrees(...ll(n, 1), g0 + 40), label: {text: n[0], font: "600 12px system-ui, sans-serif", fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: Cesium.Color.fromCssColorString("#7a1c1f"), distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 6000)}}));
+      }
+      scene.primitives.add(new Cesium.Primitive({geometryInstances: inst, appearance: new Cesium.PerInstanceColorAppearance({translucent: false, closed: true})}));
+      window.__extra = inst.length;
+      viewer.creditDisplay.addStaticCredit(new Cesium.Credit("나리타·후지큐 건물 윤곽: © OpenStreetMap contributors"));
+    }).catch(e => console.warn("extra buildings", e));
+  }
+  $("dlg-now").textContent = real ? "지금: 구글 실사 3D" : new URLSearchParams(location.search).has("tex") ? "지금: 벽 사진 모드(주요 건물만 입체)" : "지금: 모든 건물 입체 + 항공사진";
+
+  // pins float above the roofs and always draw on top, so a stop is never hidden behind a tower
+  // ground height under every stop, read once: Fuji-Q is at about 830 m, so a fixed pin height would bury its pins
+  const base = real ? GEOID : 0, pinH = 150, geo = trip.places.filter(p => p.lat != null);
+  try { const cs = geo.map(p => Cesium.Cartographic.fromDegrees(p.lng, p.lat)); await Cesium.sampleTerrain(terrain, 12, cs); geo.forEach((p, i) => p._g = cs[i].height || 0); } catch (e) { console.warn("ground heights", e); }
+  const pos = (p, h) => Cesium.Cartesian3.fromDegrees(p.lng, p.lat, base + (p._g || 0) + h);
+  const ents = {};
+  const draw = day => {
+    viewer.entities.removeAll();
+    const list = day ? stopsOf(day) : DAYS.flatMap(stopsOf);
+    const seen = new Set();
+    list.forEach((s, n) => { const p = P[s.placeId]; if (seen.has(p.id)) return; seen.add(p.id);
+      ents[p.id] = viewer.entities.add({id: p.id, position: pos(p, pinH),
+        point: {pixelSize: 14, color: Cesium.Color.fromCssColorString(p.approx ? "#a1a1aa" : "#ea580c"), outlineColor: Cesium.Color.WHITE, outlineWidth: 3, disableDepthTestDistance: Infinity},
+        label: {text: (day ? (n + 1) + ". " : "") + p.name.replace(/\s*\(.*\)$/, "") + (p.approx ? " (위치 어림)" : ""), font: "600 14px sans-serif", fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: Cesium.Color.fromCssColorString("#18181be6"),
+          backgroundPadding: new Cesium.Cartesian2(8, 5), pixelOffset: new Cesium.Cartesian2(0, -22), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Infinity,
+          distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, day ? 60000 : 9000)},
+        polyline: {positions: [pos(p, 0), pos(p, pinH)], width: 2, material: Cesium.Color.WHITE.withAlpha(.8)}});
+    });
+    if (day && list.length > 1) viewer.entities.add({polyline: {positions: list.map(s => pos(P[s.placeId], pinH)), width: 4, material: new Cesium.PolylineDashMaterialProperty({color: Cesium.Color.fromCssColorString("#ea580c")})}});
+    return list;
+  };
+  // near Fuji the camera stands north-east of the stop and looks toward the summit, so the mountain is in the picture
+  const fly = (p, far) => { const fuji = !far && p.lng > BOX[0] && p.lng < BOX[2] && p.lat > BOX[1] && p.lat < BOX[3];
+    viewer.camera.flyTo({destination: Cesium.Cartesian3.fromDegrees(p.lng + (fuji ? .012 : 0), p.lat + (fuji ? .03 : far ? -.045 : -.0045), base + (p._g || 0) + (fuji ? 900 : far ? 4200 : 520)),
+      orientation: {heading: Cesium.Math.toRadians(fuji ? 198 : 0), pitch: Cesium.Math.toRadians(fuji ? -12 : far ? -42 : -40), roll: 0}, duration: 1.8}); };
+
+  let day = new URLSearchParams(location.search).get("day"); if (!DAYS.includes(day)) day = "";
+  const render = () => {
+    const list = draw(day);
+    $("days").innerHTML = `<button data-d="" aria-pressed="${!day}">전체</button>` + DAYS.map((d, n) => `<button data-d="${d}" aria-pressed="${day === d}">${+d.slice(8)}일 ${DOW[n]}</button>`).join("");
+    $("stops").innerHTML = day ? list.map(s => `<button class="stop" data-p="${esc(s.placeId)}" aria-pressed="false"><small>${esc(s.time || "")}</small>${esc(s.title)}</button>`).join("") : "";
+    const pts = list.map(s => P[s.placeId]).filter(p => p.lat > 35.6 && p.lat < 35.75 && p.lng > 139.6 && p.lng < 139.85);  // overview frames the city; Fuji-Q and Narita are reached from their own cards
+    const c = pts.length ? {lat: pts.reduce((a, p) => a + p.lat, 0) / pts.length, lng: pts.reduce((a, p) => a + p.lng, 0) / pts.length} : {lat: 35.675, lng: 139.745};
+    fly(c, true);
+  };
+  $("days").onclick = e => { const b = e.target.closest("button"); if (!b) return; day = b.dataset.d; render(); };
+  $("stops").onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    document.querySelectorAll(".stop").forEach(x => x.setAttribute("aria-pressed", x === b)); fly(P[b.dataset.p]); };
+  new Cesium.ScreenSpaceEventHandler(scene.canvas).setInputAction(m => { const o = scene.pick(m.position); if (o && o.id && P[o.id.id]) fly(P[o.id.id]); }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+  $("mode").onclick = () => { $("gkey").value = gkey(); $("dlg").showModal(); };
+  $("g-x").onclick = () => $("dlg").close();
+  const q = new URLSearchParams(location.search), texOn = q.has("tex");
+  $("tex").textContent = texOn ? "모든 건물 보기로 (가벼움)" : "벽 사진 보기로 (주요 건물만, 무거움)"; $("tex").hidden = real;
+  $("tex").onclick = () => { texOn ? q.delete("tex") : q.set("tex", "1"); location.search = q.toString(); };
+  $("g-on").onclick = () => { const k = $("gkey").value.trim(); if (!k) return; try { localStorage.setItem("gmapsTilesKey", k); } catch (e) {} location.reload(); };
+  $("g-off").onclick = () => { try { localStorage.removeItem("gmapsTilesKey"); } catch (e) {} location.reload(); };
+  render();
+})().catch(e => { console.error(e); say("3D 지도를 여는 중 문제가 생겼습니다: " + e.message); });
+</script></body></html>
