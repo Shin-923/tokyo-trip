@@ -18,6 +18,9 @@ with sync_playwright() as p:
         ok(pg.locator(".stop").nth(1).get_attribute("aria-pressed") == "true" and pg.locator(".cesium-widget-errorPanel").count() == 0, f"{name}: flew to a stop, all building tiles loaded, no render error")
         gpu = pg.evaluate("(() => { const ps = __v.scene.primitives; let m = 0; for (let i = 0; i < ps.length; i++) m += ps.get(i).totalMemoryUsageInBytes || 0; return Math.round(m / 1048576); })()")
         ok(gpu < 700, f"{name}: building GPU memory {gpu} MB (< 700)")
+        GPUJS = "(() => { const ps = __v.scene.primitives; let m = 0; for (let i = 0; i < ps.length; i++) m += ps.get(i).totalMemoryUsageInBytes || 0; return m / 1048576; })()"
+        try: pg.wait_for_function(GPUJS + " > 10", timeout=60000); ok(True, f"{name}: buildings are actually drawn around the stop ({round(pg.evaluate(GPUJS))} MB of them)")   # they arrive over the network: wait, do not sample once
+        except Exception: ok(False, f"{name}: no buildings drawn around the stop within 60 s")
         h1 = pg.evaluate("__v.camera.heading"); pg.wait_for_timeout(2000); h2 = pg.evaluate("__v.camera.heading"); ok(abs(h2 - h1) > 0.03, f"{name}: camera circles the stop ({h1:.2f} -> {h2:.2f})")
         pg.screenshot(path=f"m3-{name}.png")
         pg.mouse.move(vp["width"] / 2, vp["height"] / 2); pg.mouse.wheel(0, -40); pg.wait_for_timeout(1500); h3 = pg.evaluate("__v.camera.heading"); pg.wait_for_timeout(1500); h4 = pg.evaluate("__v.camera.heading")
@@ -25,6 +28,8 @@ with sync_playwright() as p:
         ok(pg.locator("#info").is_visible() and "destination=" in (pg.locator("#info a").get_attribute("href") or "") and "이전 장소에서" in pg.locator("#info").inner_text(), f"{name}: stop panel shows distance from the previous stop and a directions link")
         pg.wait_for_function("window.__life && window.__life.cars > 0 && window.__life.people > 0", timeout=30000); ok(True, f"{name}: cars and people move around the stop {pg.evaluate('JSON.stringify(window.__life)')}")
         pg.click("#info button[data-fit]"); pg.wait_for_timeout(3500); hf = pg.evaluate("__v.camera.heading"); ok(min(hf, 6.2832 - hf) < 0.3 and pg.locator("#hint").is_hidden(), f"{name}: fit button turns the map back north-up ({hf:.2f}); the hint is gone after the first touch")
+        tops = pg.evaluate("[...document.querySelectorAll('#info .nav > *')].map(e => Math.round(e.getBoundingClientRect().top))"); card = pg.locator(".stop").nth(1).inner_text()
+        ok(card.startswith("2 ·") and (name != "phone" or len(set(tops)) == 1), f"{name}: cards are numbered like the map labels; panel buttons sit in one row on the phone ({sorted(set(tops))})")
         pg.click("#info button[data-go=\"2\"]"); pg.wait_for_timeout(800); ok(pg.locator(".stop").nth(2).get_attribute("aria-pressed") == "true" and pg.locator("#info b").inner_text().startswith("3."), f"{name}: next button moves to the third stop")
         pg.click("#me"); pg.wait_for_function("__v.entities.values.some(e => e.label && e.label.text.getValue() === '내 위치')", timeout=15000); ok(pg.locator("#info").is_hidden(), f"{name}: my-location dot is drawn and the stop panel closes")
         if name == "ipad":
@@ -42,5 +47,10 @@ with sync_playwright() as p:
             ok(pg.locator('a[href="map3d.html?day=2027-01-16"]').count() == 1, "plan tab has the 3D map button for that day")
             pg.goto(BASE + "tokyo.html#map"); pg.wait_for_timeout(1500); ok(pg.locator('a[href^="map3d.html"]').count() == 1, "map tab has the 3D map button")
         ctx.close()
+    # during the trip: no day in the address, Tokyo clock says 1/17 13:00 -> opens on the 17th and marks the next stop
+    ctx = b.new_context(viewport={"width": 390, "height": 844}); ctx.add_init_script("try{localStorage.setItem('tripKey', %s)}catch(e){}; Date.now = () => 1800158400000;" % json.dumps(KEY)); pg = ctx.new_page(); pg.on("console", lambda m: m.type in ("error", "warning") and errs.append(m.text))
+    pg.goto(BASE + "map3d.html"); pg.wait_for_selector(".stop", timeout=60000)
+    ok(pg.get_attribute("#days button[aria-pressed=true]", "data-d") == "2027-01-17" and pg.locator(".stop", has_text="다음 일정").count() == 1, "trip day: opens on today (1/17) with exactly one card marked as next")
+    ctx.close()
     b.close()
 print("console errors/warnings:", errs or 0); sys.exit(1 if bad or errs else 0)

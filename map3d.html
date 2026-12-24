@@ -36,6 +36,8 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .info .nav{display:flex;gap:6px;flex-wrap:wrap}.info button,.info a.b{min-height:44px;padding:0 12px}
 .hint{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 112px);margin:auto;max-width:420px;background:#18181be6;border:1px solid #ffffff33;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;text-align:center;pointer-events:none}
 .info .warn{color:#fdba74}
+.stop small i{font-style:normal;color:#fdba74}.stop[aria-pressed="true"] small i{color:#fff}
+@media (max-width:600px){.info .nav{flex:1 1 100%;flex-wrap:nowrap}.info .nav>*{flex:1 1 auto;padding:0 4px;white-space:nowrap;text-align:center;justify-content:center}}
 .me{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 62px)}
 .load{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 62px);background:#18181bd9;border-radius:99px;padding:6px 12px;font-size:12px;color:#ffffffd0;pointer-events:none}
 .cesium-viewer-bottom{bottom:calc(env(safe-area-inset-bottom,0px) + 2px)!important}
@@ -358,11 +360,14 @@ async function loadTrip() {
         label: {text: "내 위치", font: "600 13px sans-serif", showBackground: true, backgroundColor: Cesium.Color.fromCssColorString("#2563ebe6"), pixelOffset: new Cesium.Cartesian2(0, -20), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Infinity}});
       unfocus(); fly(q); }, () => say("위치를 가져오지 못했습니다. 브라우저의 위치 권한을 확인해 주세요."), {enableHighAccuracy: true, timeout: 10000}); };
 
-  let day = new URLSearchParams(location.search).get("day"); if (!DAYS.includes(day)) day = "";
+  // Tokyo date and time now: during the trip the page opens on today and marks the next stop
+  const jst = new Date(Date.now() + 9 * 3600e3).toISOString(), today = jst.slice(0, 10), nowHM = jst.slice(11, 16);
+  let day = new URLSearchParams(location.search).get("day"); if (day == null && DAYS.includes(today)) day = today; if (!DAYS.includes(day)) day = "";
   const render = () => {
     const list = draw(day); dayList = day ? list : []; unfocus(); meEnt = null;
+    const next = day === today ? list.findIndex(s => (s.time || "") >= nowHM) : -1;
     $("days").innerHTML = `<button data-d="" aria-pressed="${!day}">전체</button>` + DAYS.map((d, n) => `<button data-d="${d}" aria-pressed="${day === d}">${+d.slice(8)}일 ${DOW[n]}</button>`).join("");
-    $("stops").innerHTML = day ? list.map(s => `<button class="stop" data-p="${esc(s.placeId)}" aria-pressed="false"><small>${esc(s.time || "")}</small>${esc(s.title)}</button>`).join("") : "";
+    $("stops").innerHTML = day ? list.map((s, n) => `<button class="stop" data-p="${esc(s.placeId)}" aria-pressed="false"><small>${n + 1} · ${esc(s.time || "")}${n === next ? " · <i>다음 일정</i>" : ""}${s.warn ? " · <i>주의</i>" : ""}</small>${esc(s.title)}</button>`).join("") : "";
     const pts = list.map(s => P[s.placeId]).filter(p => p.lat > 35.6 && p.lat < 35.75 && p.lng > 139.6 && p.lng < 139.85);  // overview frames the city; Fuji-Q and Narita are reached from their own cards
     const c = pts.length ? {lat: pts.reduce((a, p) => a + p.lat, 0) / pts.length, lng: pts.reduce((a, p) => a + p.lng, 0) / pts.length} : {lat: 35.675, lng: 139.745};
     fly(c, true);
