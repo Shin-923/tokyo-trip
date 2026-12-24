@@ -17,7 +17,10 @@ with sync_playwright() as p:
         ok(pg.locator(".stop").nth(1).get_attribute("aria-pressed") == "true" and pg.locator(".cesium-widget-errorPanel").count() == 0, f"{name}: flew to a stop, all building tiles loaded, no render error")
         gpu = pg.evaluate("(() => { const ps = __v.scene.primitives; let m = 0; for (let i = 0; i < ps.length; i++) m += ps.get(i).totalMemoryUsageInBytes || 0; return Math.round(m / 1048576); })()")
         ok(gpu < 700, f"{name}: building GPU memory {gpu} MB (< 700)")
+        h1 = pg.evaluate("__v.camera.heading"); pg.wait_for_timeout(2000); h2 = pg.evaluate("__v.camera.heading"); ok(abs(h2 - h1) > 0.03, f"{name}: camera circles the stop ({h1:.2f} -> {h2:.2f})")
         pg.screenshot(path=f"m3-{name}.png")
+        pg.mouse.move(vp["width"] / 2, vp["height"] / 2); pg.mouse.wheel(0, -40); pg.wait_for_timeout(1500); h3 = pg.evaluate("__v.camera.heading"); pg.wait_for_timeout(1500); h4 = pg.evaluate("__v.camera.heading")
+        ok(abs(h4 - h3) < 0.005, f"{name}: circling stops when the map is touched")
         if name == "ipad":
             pg.click('button[data-d="2027-01-18"]'); pg.wait_for_timeout(1500); pg.locator(".stop", has_text="후지큐 하이랜드").first.click(); pg.wait_for_timeout(25000)
             g = pg.evaluate("__v.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(138.7797, 35.4867))"); ok(g is not None and 700 < g < 1000, f"Fuji-Q stands on real terrain: ground {g and round(g)} m")

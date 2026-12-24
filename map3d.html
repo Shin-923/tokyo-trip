@@ -99,27 +99,39 @@ async function loadTrip() {
   // the same datum the buildings end up on after the GEOID shift. Only the inland box around Fuji (zoom 9..14): sea tiles do not exist (404),
   // and Tokyo stays flat as before. Heights fade to 0 over the last 0.1 degree so the box edge is a slope, not a cliff.
   const BOX = [138.4, 35.17, 139.0, 35.75], lngOf = (x, z) => x / 2 ** z * 360 - 180, latOf = (y, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))) * 180 / Math.PI;
-  const N = 64, flat = new Float32Array(N * N), cv = Object.assign(document.createElement("canvas"), {width: N, height: N}), cx = cv.getContext("2d", {willReadFrequently: true});
-  cx.imageSmoothingEnabled = false;  // elevation is packed into RGB: blending neighbours would corrupt it
-  const terrain = new Cesium.CustomHeightmapTerrainProvider({width: N, height: N, tilingScheme: new Cesium.WebMercatorTilingScheme(), callback: (x, y, z) => {
-    if (z > 14) return undefined;
+  const N = 64, flat = new Float32Array(N * N), cv = Object.assign(document.createElement("canvas"), {width: 256, height: 256}), cx = cv.getContext("2d", {willReadFrequently: true});
+  // Every level must return data: a level left undefined stops the globe refining there, which also froze the street photo at zoom 14 (blurry).
+  // Elevation tiles stop at zoom 14, so deeper levels are cut out of their zoom-14 ancestor and smoothed.
+  const dem = new Map(), demTile = (z, x, y) => { const k = z + "/" + x + "/" + y; if (dem.has(k)) return dem.get(k);
+    const pr = new Promise(done => { const im = new Image(); im.crossOrigin = "anonymous";
+      im.onload = () => { cx.clearRect(0, 0, 256, 256); cx.drawImage(im, 0, 0); const d = cx.getImageData(0, 0, 256, 256).data, h = new Float32Array(65536);
+        for (let i = 0; i < 65536; i++) { const v = d[i * 4] * 65536 + d[i * 4 + 1] * 256 + d[i * 4 + 2]; h[i] = v === 8388608 ? 0 : (v > 8388608 ? v - 16777216 : v) * .01; }
+        done(h); };
+      im.onerror = () => done(null);
+      im.src = `https://cyberjapandata.gsi.go.jp/xyz/dem_png/${z}/${x}/${y}.png`; });
+    dem.set(k, pr); if (dem.size > 96) dem.delete(dem.keys().next().value);
+    return pr; };
+  const terrain = new Cesium.CustomHeightmapTerrainProvider({width: N, height: N, tilingScheme: new Cesium.WebMercatorTilingScheme(), callback: async (x, y, z) => {
     const w = lngOf(x, z), e = lngOf(x + 1, z), n = latOf(y, z), so = latOf(y + 1, z);
     if (z < 9 || w < BOX[0] || e > BOX[2] || so < BOX[1] || n > BOX[3]) return flat;
-    return new Promise(done => { const im = new Image(); im.crossOrigin = "anonymous";
-      im.onload = () => { cx.clearRect(0, 0, N, N); cx.drawImage(im, 0, 0, N, N); const d = cx.getImageData(0, 0, N, N).data, h = new Float32Array(N * N);
-        for (let i = 0; i < N * N; i++) { const v = d[i * 4] * 65536 + d[i * 4 + 1] * 256 + d[i * 4 + 2], lng = w + (e - w) * (i % N) / (N - 1), lat = n + (so - n) * (i / N | 0) / (N - 1);
-          const edge = Math.max(0, Math.min(1, Math.min(lng - BOX[0], BOX[2] - lng, lat - BOX[1], BOX[3] - lat) / .1));
-          h[i] = v === 8388608 ? 0 : (v > 8388608 ? v - 16777216 : v) * .01 * edge; }
-        done(h); };
-      im.onerror = () => done(flat);
-      im.src = `https://cyberjapandata.gsi.go.jp/xyz/dem_png/${z}/${x}/${y}.png`; }); }});
-  const viewer = new Cesium.Viewer("map", {terrainProvider: terrain, baseLayer: new Cesium.ImageryLayer(photo), baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false, navigationHelpButton: false,
+    const up = Math.max(0, z - 14), sub = 2 ** up, src = await demTile(z - up, x >> up, y >> up); if (!src) return flat;
+    const size = 256 / sub, ox = (x % sub) * size, oy = (y % sub) * size, h = new Float32Array(N * N), at = (px, py) => src[Math.min(255, Math.max(0, py)) * 256 + Math.min(255, Math.max(0, px))];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const fx = ox + c / (N - 1) * size - .5, fy = oy + r / (N - 1) * size - .5, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+      const v = (at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx) * (1 - ty) + (at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx) * ty;
+      const lng = w + (e - w) * c / (N - 1), lat = n + (so - n) * r / (N - 1);
+      h[r * N + c] = v * Math.max(0, Math.min(1, Math.min(lng - BOX[0], BOX[2] - lng, lat - BOX[1], BOX[3] - lat) / .1)); }
+    return h; }});
+  const photoLayer = () => new Cesium.ImageryLayer(photo, {contrast: 1.2, saturation: 1.25, brightness: .92});  // the raw survey photo is pale: lift it a little, same on ground and roofs
+  const viewer = new Cesium.Viewer("map", {terrainProvider: terrain, baseLayer: photoLayer(), baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false, navigationHelpButton: false,
     animation: false, timeline: false, fullscreenButton: false, infoBox: false, selectionIndicator: false, msaaSamples: phone ? 1 : 2});
   const scene = viewer.scene;
   window.__v = viewer;  // for the browser test
   viewer.resolutionScale = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
   scene.postProcessStages.fxaa.enabled = true;
-  scene.globe.enableLighting = true; scene.highDynamicRange = false; scene.fog.enabled = true; scene.skyAtmosphere.show = true;
+  scene.globe.enableLighting = false;  // the photo is already lit; lighting it again greyed the streets and split roofs from ground
+  Cesium.RequestScheduler.requestsByServer["cyberjapandata.gsi.go.jp:443"] = 18;  // photo tiles feed the ground and every building set: 6 at a time left streets blurry for a long while
+  scene.highDynamicRange = false; scene.fog.enabled = true; scene.skyAtmosphere.show = true;
   viewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2027-01-16T05:30:00Z");  // 14:30 in Tokyo: low winter sun, long soft shadows
   viewer.clock.shouldAnimate = false;
 
@@ -136,16 +148,42 @@ async function loadTrip() {
   if (!real) {
     const down = Cesium.Matrix4.fromTranslation(Cesium.Cartesian3.multiplyByScalar(Cesium.Cartesian3.normalize(Cesium.Cartesian3.fromDegrees(139.76, 35.68), new Cesium.Cartesian3()), -GEOID, new Cesium.Cartesian3()));
     const tex = new URLSearchParams(location.search).has("tex");
+    // The draped aerial photo smears down the walls as streaks. Keep it on roofs; on walls draw floors and windows instead, tinted by the smear
+    // so each building keeps its own colour. Positions are taken in a flat east/north/up frame at central Tokyo so the grid stays still as the camera moves.
+    const enu = Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(139.745, 35.675)), toEnu = Cesium.Matrix4.inverse(enu, new Cesium.Matrix4());
+    const axis = i => Cesium.Cartesian3.fromCartesian4(Cesium.Matrix4.getColumn(enu, i, new Cesium.Cartesian4()));
+    // Unlit: the aerial photo already carries the real sun and shadow, and the default lighting turned shaded walls olive. Walls get a plain sun shade here.
+    const walls = new Cesium.CustomShader({lightingModel: Cesium.LightingModel.UNLIT,
+      uniforms: {u_east: {type: Cesium.UniformType.VEC3, value: axis(0)}, u_north: {type: Cesium.UniformType.VEC3, value: axis(1)}, u_up: {type: Cesium.UniformType.VEC3, value: axis(2)}, u_cam: {type: Cesium.UniformType.VEC3, value: new Cesium.Cartesian3()}},
+      fragmentShaderText: `
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
+        vec3 up = normalize(czm_viewRotation * u_up), n = normalize(fsInput.attributes.normalEC);
+        float wall = 1.0 - smoothstep(0.2, 0.55, abs(dot(n, up)));
+        if (wall <= 0.0) return;
+        vec3 e = czm_viewRotation * u_east, no = czm_viewRotation * u_north, p = fsInput.attributes.positionEC;
+        float h = dot(p, up) + u_cam.z;
+        vec2 hp = vec2(dot(p, e), dot(p, no)) + u_cam.xy, tn = normalize(vec2(-dot(n, no), dot(n, e)) + 1e-5);
+        vec2 g = vec2(dot(hp, tn) / 2.6, h / 3.4), c = fract(g), w = fwidth(g);
+        float win = smoothstep(0.14, 0.14 + w.x + 0.04, c.x) * (1.0 - smoothstep(0.86 - w.x - 0.04, 0.86, c.x)) * smoothstep(0.22, 0.22 + w.y + 0.04, c.y) * (1.0 - smoothstep(0.78 - w.y - 0.04, 0.78, c.y));
+        float far = smoothstep(0.35, 1.0, max(w.x, w.y));                 // too small to draw: fade to the average so it does not shimmer
+        vec3 body = mix(material.diffuse, vec3(0.36, 0.35, 0.33), 0.4);   // colours here are linear light: these read as mid grey on screen
+        vec3 glass = mix(vec3(0.015, 0.03, 0.05), vec3(0.12, 0.20, 0.30), hash(floor(g)) * 0.55);
+        vec3 near = mix(body, glass, win);
+        float sun = 0.5 + 0.5 * max(dot(n, czm_lightDirectionEC), 0.0);
+        material.diffuse = mix(material.diffuse, mix(near, mix(body, glass, 0.4), far) * sun, wall);
+      }`});
+    scene.preRender.addEventListener(() => walls.setUniform("u_cam", Cesium.Matrix4.multiplyByPoint(toEnu, viewer.camera.positionWC, new Cesium.Cartesian3())));
     (tex ? PLATEAU : PLAIN).forEach(async id => { try {
       const t = await Cesium.Cesium3DTileset.fromUrl("https://assets.cms.plateau.reearth.io/assets/" + id + "/tileset.json", tOpt);
       t.modelMatrix = down; scene.primitives.add(t);
-      if (!tex) t.imageryLayers.add(new Cesium.ImageryLayer(photo));
+      if (!tex) { t.imageryLayers.add(photoLayer()); t.customShader = walls; }
     } catch (e) { console.warn("plateau", id.slice(40, 70), e); } });
     viewer.creditDisplay.addStaticCredit(new Cesium.Credit("3D 건물: 국토교통성 PLATEAU"));
     // Narita airport and Fuji-Q have no survey models: stand their OpenStreetMap outlines up as plain blocks, and show where the coaster tracks run.
     // ponytail: block heights are a guess where the map has none (one storey), and tracks are drawn flat 15 m up; real models need Google mode.
     fetch("map3d-extra.json").then(r => r.json()).then(async sites => {
-      const inst = [], tones = ["#d9d6cf", "#c9ccd0", "#e4e1da", "#bfc3c7"];
+      const inst = [], tones = ["#b9b6ae", "#a9adb1", "#c4c1b9", "#9fa4a9"]  // concrete greys: pure white blew out against the photo;
       for (const s of sites) {
         const ll = (a, i) => [s.o[0] + a[i] / 1e5, s.o[1] + a[i + 1] / 1e5], cs = s.b.map(b => Cesium.Cartographic.fromDegrees(...ll(b, 1)));
         await Cesium.sampleTerrain(terrain, 13, cs);
@@ -184,10 +222,19 @@ async function loadTrip() {
     if (day && list.length > 1) viewer.entities.add({polyline: {positions: list.map(s => pos(P[s.placeId], pinH)), width: 4, material: new Cesium.PolylineDashMaterialProperty({color: Cesium.Color.fromCssColorString("#ea580c")})}});
     return list;
   };
-  // near Fuji the camera stands north-east of the stop and looks toward the summit, so the mountain is in the picture
-  const fly = (p, far) => { const fuji = !far && p.lng > BOX[0] && p.lng < BOX[2] && p.lat > BOX[1] && p.lat < BOX[3];
-    viewer.camera.flyTo({destination: Cesium.Cartesian3.fromDegrees(p.lng + (fuji ? .012 : 0), p.lat + (fuji ? .03 : far ? -.045 : -.0045), base + (p._g || 0) + (fuji ? 900 : far ? 4200 : 520)),
-      orientation: {heading: Cesium.Math.toRadians(fuji ? 198 : 0), pitch: Cesium.Math.toRadians(fuji ? -12 : far ? -42 : -40), roll: 0}, duration: 1.8}); };
+  // The camera frames a stop from the south, then circles it slowly so the streets around it read in 3D. Any touch, a new stop or 30 s ends the circle.
+  // Near Fuji it stands north-east and looks toward the summit instead, and holds still so the mountain stays in the picture.
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches; let spin = null;
+  const still = () => { if (spin) { scene.preRender.removeEventListener(spin); spin = null; viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); } };
+  ["pointerdown", "wheel"].forEach(ev => scene.canvas.addEventListener(ev, still, {passive: true}));
+  const fly = (p, far) => { still();
+    const fuji = !far && p.lng > BOX[0] && p.lng < BOX[2] && p.lat > BOX[1] && p.lat < BOX[3], rad = Cesium.Math.toRadians;
+    const c = pos(p, far ? 0 : 60), hd = rad(fuji ? 198 : 0), pt = rad(fuji ? -14 : far ? -40 : -34), rg = fuji ? 3600 : far ? 6500 : 760;
+    viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(c, 1), {offset: new Cesium.HeadingPitchRange(hd, pt, rg), duration: 1.8, complete: () => {
+      if (far || fuji || calm) return;
+      const t0 = performance.now();
+      spin = () => { const dt = (performance.now() - t0) / 1000; if (dt > 30) return still(); viewer.camera.lookAt(c, new Cesium.HeadingPitchRange(hd + dt * .05, pt, rg)); };
+      scene.preRender.addEventListener(spin); }}); };
 
   let day = new URLSearchParams(location.search).get("day"); if (!DAYS.includes(day)) day = "";
   const render = () => {
