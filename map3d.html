@@ -49,7 +49,8 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
   <p id="dlg-now"></p>
   <p>구글 실사 3D(구글 어스 화질)는 본인 구글 클라우드의 Map Tiles API 키가 있어야 합니다. 키는 이 기기에만 저장되고 다른 곳으로 보내지 않습니다.</p>
   <label for="gkey">Map Tiles API 키</label><input id="gkey" type="password" autocomplete="off" spellcheck="false">
-  <div class="row"><button id="tex"></button></div>
+  <p>3D 건물은 장소 한 곳을 볼 때마다 약 100MB를 받습니다(측정값). 로밍 중이면 끄고 항공사진과 핀만 보세요.</p>
+  <div class="row"><button id="bld"></button><button id="tex"></button></div>
   <div class="row" style="margin-top:8px"><button id="g-off">키 지우기</button><button id="g-on" aria-pressed="true">저장하고 실사로 보기</button><button id="g-x">닫기</button></div>
 </dialog>
 <script>
@@ -172,7 +173,11 @@ async function loadTrip() {
   const touch = matchMedia("(pointer:coarse)").matches, mb = (touch ? 128 : 256) * 1048576;  // a phone view needs 110-150 MB: a 64 MB cap kept dropping and refetching tiles (and drew Safari warnings)
   const tOpt = {maximumScreenSpaceError: phone ? 16 : touch ? 12 : 6, cacheBytes: mb, maximumCacheOverflowBytes: mb, dynamicScreenSpaceError: true};  // far buildings stay coarse on every device: they cost frames and nobody reads them
   // a ward far from the camera is switched off whole, so its tiles are neither walked every frame nor fetched
-  const sets = []; scene.preRender.addEventListener(() => { const c = viewer.camera.positionWC; for (const t of sets) t.show = Cesium.Cartesian3.distance(c, t.boundingSphere.center) < t.boundingSphere.radius + 9000; });
+  // Measured: the city overview pulled 75 MB of buildings and one stop another 100 MB, whatever the detail setting (the tiles are all leaves).
+  // So buildings are drawn only below 3 km up, where they can be read. A steeper stop view was tried too: it saved no data and slowed the Safari engine.
+  // Tried and dropped: cutting buildings to a disc around the view with clipping polygons. Clipped tiles are still fetched, so it saved nothing.
+  const sets = []; let saver = false; try { saver = localStorage.getItem("map3dNoBld") === "1"; } catch (e) {}   // data saver, set in the quality dialog
+  scene.preRender.addEventListener(() => { const c = viewer.camera.positionWC, low = viewer.camera.positionCartographic.height < 3000; for (const t of sets) t.show = low && !saver && Cesium.Cartesian3.distance(c, t.boundingSphere.center) < t.boundingSphere.radius + 4000; });
   let real = false;
   if (gkey()) try {
     scene.primitives.add(await Cesium.createGooglePhotorealistic3DTileset({key: gkey(), onlyUsingWithGoogleGeocoder: true}, tOpt));
@@ -209,7 +214,7 @@ async function loadTrip() {
     scene.preRender.addEventListener(() => walls.setUniform("u_cam", Cesium.Matrix4.multiplyByPoint(toEnu, viewer.camera.positionWC, new Cesium.Cartesian3())));
     (tex ? PLATEAU : PLAIN).forEach(async id => { try {
       const t = await Cesium.Cesium3DTileset.fromUrl("https://assets.cms.plateau.reearth.io/assets/" + id + "/tileset.json", tOpt);
-      t.modelMatrix = down; scene.primitives.add(t); sets.push(t);
+      t.modelMatrix = down; t.show = false; scene.primitives.add(t); sets.push(t);
       if (!tex) { t.imageryLayers.add(photoLayer()); t.customShader = walls; }
     } catch (e) { console.warn("plateau", id.slice(40, 70), e); } });
     viewer.creditDisplay.addStaticCredit(new Cesium.Credit("3D 건물: 국토교통성 PLATEAU"));
@@ -365,6 +370,9 @@ async function loadTrip() {
   $("g-x").onclick = () => $("dlg").close();
   const q = new URLSearchParams(location.search), texOn = q.has("tex");
   $("tex").textContent = texOn ? "모든 건물 보기로 (가벼움)" : "벽 사진 보기로 (주요 건물만, 무거움)"; $("tex").hidden = real;
+  const noBld = () => { try { return localStorage.getItem("map3dNoBld") === "1"; } catch (e) { return false; } };
+  $("bld").textContent = noBld() ? "3D 건물 켜기" : "3D 건물 끄기 (데이터 절약)"; $("bld").hidden = real;
+  $("bld").onclick = () => { try { noBld() ? localStorage.removeItem("map3dNoBld") : localStorage.setItem("map3dNoBld", "1"); } catch (e) {} location.reload(); };
   $("tex").onclick = () => { texOn ? q.delete("tex") : q.set("tex", "1"); location.search = q.toString(); };
   $("g-on").onclick = () => { const k = $("gkey").value.trim(); if (!k) return; try { localStorage.setItem("gmapsTilesKey", k); } catch (e) {} location.reload(); };
   $("g-off").onclick = () => { try { localStorage.removeItem("gmapsTilesKey"); } catch (e) {} location.reload(); };
