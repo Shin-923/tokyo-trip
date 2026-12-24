@@ -12,6 +12,7 @@ with sync_playwright() as p:
         pg = ctx.new_page(); pg.on("console", lambda m: m.type in ("error", "warning") and errs.append(m.type + ": " + m.text[:200])); pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
         pg.on("response", lambda r: r.status >= 400 and errs.append(f"{r.status} {r.url[:120]}"))
         pg.goto(BASE + "map3d.html?day=2027-01-16"); pg.wait_for_selector(".stop", timeout=60000)
+        pg.wait_for_selector("#hint", state="visible", timeout=5000); ok("카드" in pg.locator("#hint").inner_text(), f"{name}: first visit shows how to move the map")
         ok(pg.locator(".stop").count() >= 5 and pg.locator("#msg").is_hidden(), f"{name}: day opens with {pg.locator('.stop').count()} stop cards, no error message")
         pg.locator(".stop").nth(1).click(); pg.wait_for_function(loaded, timeout=90000); pg.wait_for_timeout(2500)
         ok(pg.locator(".stop").nth(1).get_attribute("aria-pressed") == "true" and pg.locator(".cesium-widget-errorPanel").count() == 0, f"{name}: flew to a stop, all building tiles loaded, no render error")
@@ -23,6 +24,7 @@ with sync_playwright() as p:
         ok(abs(h4 - h3) < 0.005, f"{name}: circling stops when the map is touched")
         ok(pg.locator("#info").is_visible() and "destination=" in (pg.locator("#info a").get_attribute("href") or "") and "이전 장소에서" in pg.locator("#info").inner_text(), f"{name}: stop panel shows distance from the previous stop and a directions link")
         pg.wait_for_function("window.__life && window.__life.cars > 0 && window.__life.people > 0", timeout=30000); ok(True, f"{name}: cars and people move around the stop {pg.evaluate('JSON.stringify(window.__life)')}")
+        pg.click("#info button[data-fit]"); pg.wait_for_timeout(3500); hf = pg.evaluate("__v.camera.heading"); ok(min(hf, 6.2832 - hf) < 0.3 and pg.locator("#hint").is_hidden(), f"{name}: fit button turns the map back north-up ({hf:.2f}); the hint is gone after the first touch")
         pg.click("#info button[data-go=\"2\"]"); pg.wait_for_timeout(800); ok(pg.locator(".stop").nth(2).get_attribute("aria-pressed") == "true" and pg.locator("#info b").inner_text().startswith("3."), f"{name}: next button moves to the third stop")
         pg.click("#me"); pg.wait_for_function("__v.entities.values.some(e => e.label && e.label.text.getValue() === '내 위치')", timeout=15000); ok(pg.locator("#info").is_hidden(), f"{name}: my-location dot is drawn and the stop panel closes")
         if name == "ipad":

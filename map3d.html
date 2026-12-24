@@ -34,6 +34,8 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .info{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;background:#18181be6;border:1px solid #ffffff26;border-radius:14px;padding:8px 10px}
 .info b{font-size:15px;line-height:1.3;flex:1 1 180px;min-width:0}.info small{display:block;font-weight:400;font-size:12px;color:#ffffffb0;margin-top:2px}
 .info .nav{display:flex;gap:6px;flex-wrap:wrap}.info button,.info a.b{min-height:44px;padding:0 12px}
+.hint{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 112px);margin:auto;max-width:420px;background:#18181be6;border:1px solid #ffffff33;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;text-align:center;pointer-events:none}
+.info .warn{color:#fdba74}
 .me{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 62px)}
 .load{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 62px);background:#18181bd9;border-radius:99px;padding:6px 12px;font-size:12px;color:#ffffffd0;pointer-events:none}
 .cesium-viewer-bottom{bottom:calc(env(safe-area-inset-bottom,0px) + 2px)!important}
@@ -42,6 +44,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 <div class="top"><a class="b" href="tokyo.html#map" aria-label="앱으로 돌아가기">‹</a><div class="chips" id="days" role="group" aria-label="날짜"></div><button id="mode" aria-label="화질 설정">화질</button></div>
 <div class="msg" id="msg" hidden></div>
 <div class="load" id="load" role="status" hidden>선명하게 불러오는 중…</div>
+<div class="hint" id="hint" hidden></div>
 <button class="me" id="me" aria-label="내 위치 보기">내 위치</button>
 <div class="bot"><div class="info" id="info" hidden></div><div class="stops" id="stops"></div></div>
 <dialog id="dlg">
@@ -176,8 +179,9 @@ async function loadTrip() {
   // Measured: the city overview pulled 75 MB of buildings and one stop another 100 MB, whatever the detail setting (the tiles are all leaves).
   // So buildings are drawn only below 3 km up, where they can be read. A steeper stop view was tried too: it saved no data and slowed the Safari engine.
   // Tried and dropped: cutting buildings to a disc around the view with clipping polygons. Clipped tiles are still fetched, so it saved nothing.
+  let toStop = false;   // a flight down to a stop has begun: start fetching its buildings now, not after landing
   const sets = []; let saver = false; try { saver = localStorage.getItem("map3dNoBld") === "1"; } catch (e) {}   // data saver, set in the quality dialog
-  scene.preRender.addEventListener(() => { const c = viewer.camera.positionWC, low = viewer.camera.positionCartographic.height < 3000; for (const t of sets) t.show = low && !saver && Cesium.Cartesian3.distance(c, t.boundingSphere.center) < t.boundingSphere.radius + 4000; });
+  scene.preRender.addEventListener(() => { const c = viewer.camera.positionWC, low = toStop || viewer.camera.positionCartographic.height < 3000; for (const t of sets) t.show = low && !saver && Cesium.Cartesian3.distance(c, t.boundingSphere.center) < t.boundingSphere.radius + 4000; });
   let real = false;
   if (gkey()) try {
     scene.primitives.add(await Cesium.createGooglePhotorealistic3DTileset({key: gkey(), onlyUsingWithGoogleGeocoder: true}, tOpt));
@@ -265,7 +269,7 @@ async function loadTrip() {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches; let spin = null;
   const still = () => { if (spin) { scene.preRender.removeEventListener(spin); spin = null; viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); } };
   ["pointerdown", "wheel"].forEach(ev => scene.canvas.addEventListener(ev, still, {passive: true}));
-  const fly = (p, far) => { still();
+  const fly = (p, far) => { still(); toStop = !far;
     const fuji = !far && p.lng > BOX[0] && p.lng < BOX[2] && p.lat > BOX[1] && p.lat < BOX[3], rad = Cesium.Math.toRadians;
     const c = pos(p, far ? 0 : 60), hd = rad(fuji ? 198 : 0), pt = rad(fuji ? -14 : far ? -40 : -44), rg = fuji ? 3600 : far ? 6500 : 430;
     viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(c, 1), {offset: new Cesium.HeadingPitchRange(hd, pt, rg), duration: 1.8, complete: () => {
@@ -334,14 +338,15 @@ async function loadTrip() {
     document.querySelectorAll(".stop").forEach((x, n) => { x.setAttribute("aria-pressed", n === i); if (n === i) x.scrollIntoView({behavior: calm ? "auto" : "smooth", inline: "center", block: "nearest"}); });
     const m = prev && prev !== p ? Math.round(Cesium.Cartesian3.distance(pos(prev, 0), pos(p, 0))) : 0;
     const hop = !m ? "" : m > 3000 ? `이전 장소에서 직선 ${(m / 1000).toFixed(1)} km (대중교통 이동)` : `이전 장소에서 직선 ${m} m, 걸어서 약 ${Math.max(1, Math.round(m * 1.3 / 75))}분 (어림)`;
-    $("info").innerHTML = `<b>${i + 1}. ${esc(p.name)}<small>${esc(s.time || "")} · ${esc(s.title)}</small>${hop || p.approx ? `<small>${hop}${hop && p.approx ? " · " : ""}${p.approx ? "지도 위치는 어림" : ""}</small>` : ""}</b><span class="nav">
+    $("info").innerHTML = `<b>${i + 1}. ${esc(p.name)}<small>${esc(s.time || "")} · ${esc(s.title)}</small>${hop || p.approx ? `<small>${hop}${hop && p.approx ? " · " : ""}${p.approx ? "지도 위치는 어림" : ""}</small>` : ""}${s.warn ? `<small class="warn">${esc(s.warn)}</small>` : ""}</b><span class="nav">
       <button data-go="${i - 1}" ${i ? "" : "disabled"} aria-label="이전 장소">‹ 이전</button><button data-go="${i + 1}" ${i < dayList.length - 1 ? "" : "disabled"} aria-label="다음 장소">다음 ›</button>
-      <button data-tour aria-label="하루 일정 자동으로 둘러보기"></button>
+      <button data-fit aria-label="이 장소로 화면 다시 맞추기">⟲</button><button data-tour aria-label="하루 일정 자동으로 둘러보기"></button>
       <a class="b" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=transit">길찾기</a></span>`;
     $("info").hidden = false; tourBtn(); fly(p); liven(p); };
   const unfocus = () => { stopTour(); cur = -1; $("info").hidden = true; calmLife(); };
   $("info").onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled) return;
     if (b.dataset.go != null) { stopTour(); return focus(+b.dataset.go); }
+    if (b.dataset.fit != null) return fly(P[dayList[cur].placeId]);   // after turning the map around by hand: back to the stop, north up
     if (tour) return stopTour();
     tour = setInterval(() => cur < dayList.length - 1 ? focus(cur + 1) : stopTour(), 15000); tourBtn(); };
   // 3) Where am I: a blue dot from the device's own position. It is read on tap only and never leaves the device.
@@ -377,5 +382,9 @@ async function loadTrip() {
   $("g-on").onclick = () => { const k = $("gkey").value.trim(); if (!k) return; try { localStorage.setItem("gmapsTilesKey", k); } catch (e) {} location.reload(); };
   $("g-off").onclick = () => { try { localStorage.removeItem("gmapsTilesKey"); } catch (e) {} location.reload(); };
   render();
+  // shown once per device: how to move the map, since nothing on screen says so
+  try { if (!localStorage.getItem("map3dHint")) { $("hint").textContent = touch ? "한 손가락으로 이동, 두 손가락으로 돌리고 기울이기. 아래 카드를 누르면 그 장소로 갑니다." : "드래그로 이동, 휠로 확대, Ctrl+드래그로 돌리고 기울이기. 아래 카드를 누르면 그 장소로 갑니다.";
+    $("hint").hidden = false; const off = () => { $("hint").hidden = true; try { localStorage.setItem("map3dHint", "1"); } catch (e) {} };
+    addEventListener("pointerdown", off, {once: true}); setTimeout(off, 9000); } } catch (e) {}
 })().catch(e => { console.error(e); say("3D 지도를 여는 중 문제가 생겼습니다: " + e.message); });
 </script></body></html>
