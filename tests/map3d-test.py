@@ -8,7 +8,7 @@ loaded = "(() => { const ps = __v.scene.primitives; let n = 0, all = true; for (
 with sync_playwright() as p:
     b = p.chromium.launch(headless=False, args=["--ignore-gpu-blocklist"])
     for name, vp in (("ipad", {"width": 1180, "height": 820}), ("phone", {"width": 390, "height": 844})):
-        ctx = b.new_context(viewport=vp, has_touch=name == "phone"); ctx.add_init_script("try{localStorage.setItem('tripKey', %s)}catch(e){}" % json.dumps(KEY))
+        ctx = b.new_context(viewport=vp, has_touch=name == "phone", geolocation={"latitude": 35.6717, "longitude": 139.7650}, permissions=["geolocation"]); ctx.add_init_script("try{localStorage.setItem('tripKey', %s)}catch(e){}" % json.dumps(KEY))
         pg = ctx.new_page(); pg.on("console", lambda m: m.type in ("error", "warning") and errs.append(m.type + ": " + m.text[:200])); pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
         pg.on("response", lambda r: r.status >= 400 and errs.append(f"{r.status} {r.url[:120]}"))
         pg.goto(BASE + "map3d.html?day=2027-01-16"); pg.wait_for_selector(".stop", timeout=60000)
@@ -21,6 +21,10 @@ with sync_playwright() as p:
         pg.screenshot(path=f"m3-{name}.png")
         pg.mouse.move(vp["width"] / 2, vp["height"] / 2); pg.mouse.wheel(0, -40); pg.wait_for_timeout(1500); h3 = pg.evaluate("__v.camera.heading"); pg.wait_for_timeout(1500); h4 = pg.evaluate("__v.camera.heading")
         ok(abs(h4 - h3) < 0.005, f"{name}: circling stops when the map is touched")
+        ok(pg.locator("#info").is_visible() and "destination=" in (pg.locator("#info a").get_attribute("href") or "") and "이전 장소에서" in pg.locator("#info").inner_text(), f"{name}: stop panel shows distance from the previous stop and a directions link")
+        pg.wait_for_function("window.__life && window.__life.cars > 0 && window.__life.people > 0", timeout=30000); ok(True, f"{name}: cars and people move around the stop {pg.evaluate('JSON.stringify(window.__life)')}")
+        pg.click("#info button[data-go=\"2\"]"); pg.wait_for_timeout(800); ok(pg.locator(".stop").nth(2).get_attribute("aria-pressed") == "true" and pg.locator("#info b").inner_text().startswith("3."), f"{name}: next button moves to the third stop")
+        pg.click("#me"); pg.wait_for_function("__v.entities.values.some(e => e.label && e.label.text.getValue() === '내 위치')", timeout=15000); ok(pg.locator("#info").is_hidden(), f"{name}: my-location dot is drawn and the stop panel closes")
         if name == "ipad":
             pg.click('button[data-d="2027-01-18"]'); pg.wait_for_timeout(1500); pg.locator(".stop", has_text="후지큐 하이랜드").first.click(); pg.wait_for_timeout(25000)
             g = pg.evaluate("__v.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(138.7797, 35.4867))"); ok(g is not None and 700 < g < 1000, f"Fuji-Q stands on real terrain: ground {g and round(g)} m")

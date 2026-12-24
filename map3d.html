@@ -31,6 +31,10 @@ dialog{background:#18181b;color:#fff;border:1px solid #ffffff33;border-radius:16
 dialog::backdrop{background:#0009}
 dialog input{width:100%;min-height:44px;margin:8px 0;padding:0 10px;border-radius:10px;border:1px solid #ffffff55;background:#0e0e10;color:#fff;font:14px var(--f)}
 dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.info{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;background:#18181be6;border:1px solid #ffffff26;border-radius:14px;padding:8px 10px}
+.info b{font-size:15px;line-height:1.3;flex:1 1 180px;min-width:0}.info small{display:block;font-weight:400;font-size:12px;color:#ffffffb0;margin-top:2px}
+.info .nav{display:flex;gap:6px;flex-wrap:wrap}.info button,.info a.b{min-height:44px;padding:0 12px}
+.me{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 62px)}
 .load{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 62px);background:#18181bd9;border-radius:99px;padding:6px 12px;font-size:12px;color:#ffffffd0;pointer-events:none}
 .cesium-viewer-bottom{bottom:calc(env(safe-area-inset-bottom,0px) + 2px)!important}
 </style></head><body>
@@ -38,7 +42,8 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 <div class="top"><a class="b" href="tokyo.html#map" aria-label="앱으로 돌아가기">‹</a><div class="chips" id="days" role="group" aria-label="날짜"></div><button id="mode" aria-label="화질 설정">화질</button></div>
 <div class="msg" id="msg" hidden></div>
 <div class="load" id="load" role="status" hidden>선명하게 불러오는 중…</div>
-<div class="bot"><div class="stops" id="stops"></div></div>
+<button class="me" id="me" aria-label="내 위치 보기">내 위치</button>
+<div class="bot"><div class="info" id="info" hidden></div><div class="stops" id="stops"></div></div>
 <dialog id="dlg">
   <b>화질</b>
   <p id="dlg-now"></p>
@@ -103,6 +108,9 @@ async function loadTrip() {
   // Real ground shape from GSI elevation tiles (10 m survey), so Fuji-Q sits under a real Mt. Fuji. Heights are above sea level,
   // the same datum the buildings end up on after the GEOID shift. Only the inland box around Fuji (zoom 9..14): sea tiles do not exist (404),
   // and Tokyo stays flat as before. Heights fade to 0 over the last 0.1 degree so the box edge is a slope, not a cliff.
+  // Central Tokyo gets its real ground too: Shinjuku and Shibuya sit 30-40 m above the bay, and on a flat globe their buildings floated.
+  // Elevation there comes from zoom 11 at most: finer tiles do not exist over the bay (404).
+  const CITY = [139.55, 35.60, 139.86, 35.80];
   const BOX = [138.4, 35.17, 139.0, 35.75], lngOf = (x, z) => x / 2 ** z * 360 - 180, latOf = (y, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))) * 180 / Math.PI;
   const N = 64, flat = new Float32Array(N * N), cv = Object.assign(document.createElement("canvas"), {width: 256, height: 256}), cx = cv.getContext("2d", {willReadFrequently: true});
   // Every level must return data: a level left undefined stops the globe refining there, which also froze the street photo at zoom 14 (blurry).
@@ -118,14 +126,16 @@ async function loadTrip() {
     return pr; };
   const terrain = new Cesium.CustomHeightmapTerrainProvider({width: N, height: N, tilingScheme: new Cesium.WebMercatorTilingScheme(), callback: async (x, y, z) => {
     const w = lngOf(x, z), e = lngOf(x + 1, z), n = latOf(y, z), so = latOf(y + 1, z);
-    if (z < 9 || w < BOX[0] || e > BOX[2] || so < BOX[1] || n > BOX[3]) return flat;
-    const up = Math.max(0, z - 14), sub = 2 ** up, src = await demTile(z - up, x >> up, y >> up); if (!src) return flat;
+    const hit = [[BOX, 14, .1], [CITY, 11, .04]].find(([b]) => w >= b[0] && e <= b[2] && so >= b[1] && n <= b[3]);
+    if (z < 9 || !hit) return flat;
+    const [bx, zmax, fade] = hit;
+    const up = Math.max(0, z - zmax), sub = 2 ** up, src = await demTile(z - up, x >> up, y >> up); if (!src) return flat;
     const size = 256 / sub, ox = (x % sub) * size, oy = (y % sub) * size, h = new Float32Array(N * N), at = (px, py) => src[Math.min(255, Math.max(0, py)) * 256 + Math.min(255, Math.max(0, px))];
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
       const fx = ox + c / (N - 1) * size - .5, fy = oy + r / (N - 1) * size - .5, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
       const v = (at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx) * (1 - ty) + (at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx) * ty;
       const lng = w + (e - w) * c / (N - 1), lat = n + (so - n) * r / (N - 1);
-      h[r * N + c] = v * Math.max(0, Math.min(1, Math.min(lng - BOX[0], BOX[2] - lng, lat - BOX[1], BOX[3] - lat) / .1)); }
+      h[r * N + c] = v * Math.max(0, Math.min(1, Math.min(lng - bx[0], bx[2] - lng, lat - bx[1], bx[3] - lat) / fade)); }
     return h; }});
   const photoLayer = () => new Cesium.ImageryLayer(photo, {contrast: 1.2, saturation: 1.25, brightness: .92});  // the raw survey photo is pale: lift it a little, same on ground and roofs
   const viewer = new Cesium.Viewer("map", {terrainProvider: terrain, baseLayer: photoLayer(), baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false, navigationHelpButton: false,
@@ -160,7 +170,9 @@ async function loadTrip() {
   // a close look at Ginza with everything at full detail overran GPU memory (context lost): cap the tile cache and let far tiles stay coarse
   // Detail is bounded by memory, not by a fixed setting: Cesium coarsens tiles by itself once the cache cap is hit, so small buildings show wherever memory allows.
   const touch = matchMedia("(pointer:coarse)").matches, mb = (touch ? 128 : 256) * 1048576;  // a phone view needs 110-150 MB: a 64 MB cap kept dropping and refetching tiles (and drew Safari warnings)
-  const tOpt = {maximumScreenSpaceError: phone ? 12 : touch ? 8 : 4, cacheBytes: mb, maximumCacheOverflowBytes: mb, dynamicScreenSpaceError: touch};
+  const tOpt = {maximumScreenSpaceError: phone ? 16 : touch ? 12 : 6, cacheBytes: mb, maximumCacheOverflowBytes: mb, dynamicScreenSpaceError: true};  // far buildings stay coarse on every device: they cost frames and nobody reads them
+  // a ward far from the camera is switched off whole, so its tiles are neither walked every frame nor fetched
+  const sets = []; scene.preRender.addEventListener(() => { const c = viewer.camera.positionWC; for (const t of sets) t.show = Cesium.Cartesian3.distance(c, t.boundingSphere.center) < t.boundingSphere.radius + 9000; });
   let real = false;
   if (gkey()) try {
     scene.primitives.add(await Cesium.createGooglePhotorealistic3DTileset({key: gkey(), onlyUsingWithGoogleGeocoder: true}, tOpt));
@@ -197,7 +209,7 @@ async function loadTrip() {
     scene.preRender.addEventListener(() => walls.setUniform("u_cam", Cesium.Matrix4.multiplyByPoint(toEnu, viewer.camera.positionWC, new Cesium.Cartesian3())));
     (tex ? PLATEAU : PLAIN).forEach(async id => { try {
       const t = await Cesium.Cesium3DTileset.fromUrl("https://assets.cms.plateau.reearth.io/assets/" + id + "/tileset.json", tOpt);
-      t.modelMatrix = down; scene.primitives.add(t);
+      t.modelMatrix = down; scene.primitives.add(t); sets.push(t);
       if (!tex) { t.imageryLayers.add(photoLayer()); t.customShader = walls; }
     } catch (e) { console.warn("plateau", id.slice(40, 70), e); } });
     viewer.creditDisplay.addStaticCredit(new Cesium.Credit("3D 건물: 국토교통성 PLATEAU"));
@@ -217,7 +229,7 @@ async function loadTrip() {
       }
       scene.primitives.add(new Cesium.Primitive({geometryInstances: inst, appearance: new Cesium.PerInstanceColorAppearance({translucent: false, closed: true})}));
       window.__extra = inst.length;
-      viewer.creditDisplay.addStaticCredit(new Cesium.Credit("나리타·후지큐 건물 윤곽: © OpenStreetMap contributors"));
+      viewer.creditDisplay.addStaticCredit(new Cesium.Credit("나리타·후지큐 건물 윤곽과 거리: © OpenStreetMap contributors"));
     }).catch(e => console.warn("extra buildings", e));
   }
   $("dlg-now").textContent = real ? "지금: 구글 실사 3D" : new URLSearchParams(location.search).has("tex") ? "지금: 벽 사진 모드(주요 건물만 입체)" : "지금: 모든 건물 입체 + 항공사진";
@@ -243,23 +255,102 @@ async function loadTrip() {
     if (day && list.length > 1) viewer.entities.add({polyline: {positions: list.map(s => pos(P[s.placeId], pinH)), width: 4, material: new Cesium.PolylineDashMaterialProperty({color: Cesium.Color.fromCssColorString("#ea580c")})}});
     return list;
   };
-  // The camera frames a stop from the south, then circles it slowly so the streets around it read in 3D. Any touch, a new stop or 30 s ends the circle.
+  // The camera frames a stop from the south, then circles it slowly so the streets around it read in 3D. Any touch, a new stop or 60 s ends the circle.
   // Near Fuji it stands north-east and looks toward the summit instead, and holds still so the mountain stays in the picture.
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches; let spin = null;
   const still = () => { if (spin) { scene.preRender.removeEventListener(spin); spin = null; viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); } };
   ["pointerdown", "wheel"].forEach(ev => scene.canvas.addEventListener(ev, still, {passive: true}));
   const fly = (p, far) => { still();
     const fuji = !far && p.lng > BOX[0] && p.lng < BOX[2] && p.lat > BOX[1] && p.lat < BOX[3], rad = Cesium.Math.toRadians;
-    const c = pos(p, far ? 0 : 60), hd = rad(fuji ? 198 : 0), pt = rad(fuji ? -14 : far ? -40 : -34), rg = fuji ? 3600 : far ? 6500 : 760;
+    const c = pos(p, far ? 0 : 60), hd = rad(fuji ? 198 : 0), pt = rad(fuji ? -14 : far ? -40 : -44), rg = fuji ? 3600 : far ? 6500 : 430;
     viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(c, 1), {offset: new Cesium.HeadingPitchRange(hd, pt, rg), duration: 1.8, complete: () => {
       if (far || fuji || calm) return;
       const t0 = performance.now();
-      spin = () => { const dt = (performance.now() - t0) / 1000; if (dt > 30) return still(); viewer.camera.lookAt(c, new Cesium.HeadingPitchRange(hd + dt * .05, pt, rg)); };
+      spin = () => { const dt = (performance.now() - t0) / 1000; if (dt > 60) return still(); viewer.camera.lookAt(c, new Cesium.HeadingPitchRange(hd + dt * .05, pt, rg)); };
       scene.preRender.addEventListener(spin); }}); };
+
+  // ===== Looking down on one stop =====
+  // Tried and dropped: swapping the surroundings to the survey models with real wall photos. They need over 500 MB around one Ginza stop
+  // and never finish loading, which left the small buildings missing. Real facades need the Google mode.
+  const R = 240;
+  // 1) Cars and people move along the real streets around it (OpenStreetMap), seen from above. Decoration only: not live traffic.
+  const life = {cars: [], ppl: null, tick: null, seq: 0}; let roadsFile = null;
+  const boxMesh = boxes => { const P = [], Nn = [], I = []; boxes.forEach(([x0, y0, z0, x1, y1, z1]) => {
+      [[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1],[1,0,0]], [[x0,y1,z0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[-1,0,0]], [[x1,y1,z0],[x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[0,1,0]],
+       [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0]], [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1]], [[x0,y1,z0],[x1,y1,z0],[x1,y0,z0],[x0,y0,z0],[0,0,-1]]].forEach(q => {
+        const b = P.length / 3; for (let i = 0; i < 4; i++) { P.push(...q[i]); Nn.push(...q[4]); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }); });
+    const buf = new ArrayBuffer(P.length * 8 + I.length * 2); new Float32Array(buf, 0, P.length).set(P); new Float32Array(buf, P.length * 4, P.length).set(Nn); new Uint16Array(buf, P.length * 8, I.length).set(I);
+    let bin = ""; new Uint8Array(buf).forEach(v => bin += String.fromCharCode(v));
+    const mn = [0, 1, 2].map(k => Math.min(...P.filter((_, i) => i % 3 === k))), mx = [0, 1, 2].map(k => Math.max(...P.filter((_, i) => i % 3 === k)));
+    return {asset: {version: "2.0"}, scene: 0, scenes: [{nodes: [0]}], nodes: [{mesh: 0}], materials: [{pbrMetallicRoughness: {baseColorFactor: [1, 1, 1, 1], metallicFactor: .1, roughnessFactor: .6}}],
+      meshes: [{primitives: [{attributes: {POSITION: 0, NORMAL: 1}, indices: 2, material: 0}]}], buffers: [{byteLength: buf.byteLength, uri: "data:application/octet-stream;base64," + btoa(bin)}],
+      bufferViews: [{buffer: 0, byteOffset: 0, byteLength: P.length * 4, target: 34962}, {buffer: 0, byteOffset: P.length * 4, byteLength: P.length * 4, target: 34962}, {buffer: 0, byteOffset: P.length * 8, byteLength: I.length * 2, target: 34963}],
+      accessors: [{bufferView: 0, componentType: 5126, count: P.length / 3, type: "VEC3", min: mn, max: mx}, {bufferView: 1, componentType: 5126, count: P.length / 3, type: "VEC3"}, {bufferView: 2, componentType: 5123, count: I.length, type: "SCALAR"}]}; };
+  const carGltf = boxMesh([[-2.1, -.85, .25, 2.1, .85, .95], [-1.2, -.75, .95, .9, .75, 1.5]]);   // body and cabin, nose along +x
+  const man = (() => { const c = Object.assign(document.createElement("canvas"), {width: 20, height: 48}), g = c.getContext("2d"); g.fillStyle = "#fff";
+    g.beginPath(); g.arc(10, 7, 6, 0, 7); g.fill(); g.beginPath(); g.roundRect(3, 14, 14, 20, 4); g.fill(); g.fillRect(4, 33, 5, 15); g.fillRect(11, 33, 5, 15); return c; })();
+  const calmLife = () => { life.seq++; if (life.tick) scene.preRender.removeEventListener(life.tick); life.tick = null;
+    life.cars.forEach(c => scene.primitives.remove(c.m)); life.cars = []; if (life.ppl) { scene.primitives.remove(life.ppl.col); life.ppl = null; } window.__life = null; };
+  const liven = async p => { calmLife(); if (!p || calm) return; const seq = life.seq;
+    // streets come from a file baked ahead of time (web-src/roads-bake.py): a stop added since then simply has no traffic
+    roadsFile = roadsFile || fetch("map3d-roads.json").then(r => r.json()).catch(() => ({}));
+    let ways = ((await roadsFile)[p.lat.toFixed(4) + "," + p.lng.toFixed(4)] || []).map(a => { const pts = []; for (let k = 2; k < a.length; k += 2) pts.push([a[k], a[k + 1]]); return {car: !!(a[0] & 1), one: !!(a[0] & 2), w: a[1] / 10, pts}; });
+    if (seq !== life.seq || !ways.length) return;
+    ways.forEach(w => { w.len = [0]; for (let i = 1; i < w.pts.length; i++) w.len.push(w.len[i - 1] + Math.hypot(w.pts[i][0] - w.pts[i - 1][0], w.pts[i][1] - w.pts[i - 1][1])); w.L = w.len[w.len.length - 1]; });
+    ways = ways.filter(w => w.L > 12); const roads = ways.filter(w => w.car); if (!ways.length) return;
+    const enu = Cesium.Transforms.eastNorthUpToFixedFrame(pos(p, 0)), at = (w, d, side) => { let i = 1; while (i < w.len.length - 1 && w.len[i] < d) i++;
+      const a = w.pts[i - 1], b = w.pts[i], t = (d - w.len[i - 1]) / (w.len[i] - w.len[i - 1] || 1), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+      return [a[0] + dx * t - dy / l * side, a[1] + dy * t + dx / l * side, Math.atan2(dy, dx)]; };
+    const pick = (list, r) => { let x = r * list.reduce((a, w) => a + w.L, 0); for (const w of list) if ((x -= w.L) <= 0) return w; return list[list.length - 1]; };
+    const nCar = roads.length ? (phone ? 10 : touch ? 18 : 30) : 0, nPpl = phone ? 30 : touch ? 50 : 90, paint = ["#f4f4f5", "#e4e4e7", "#18181b", "#27272a", "#a1a1aa", "#9f1239", "#1e3a8a", "#facc15"];
+    for (let i = 0; i < nCar; i++) { const w = pick(roads, Math.random()), dir = w.one || Math.random() < .5 ? 1 : -1;
+      const m = await Cesium.Model.fromGltfAsync({gltf: carGltf, upAxis: Cesium.Axis.Z, forwardAxis: Cesium.Axis.X, color: Cesium.Color.fromCssColorString(paint[i % paint.length]), colorBlendMode: Cesium.ColorBlendMode.REPLACE, minimumPixelSize: 12});   // stays readable from high up, true size up close
+      if (seq !== life.seq) return; life.cars.push({m: scene.primitives.add(m), w, dir, d: Math.random() * w.L, v: (w.w > 5 ? 9 : 5) + Math.random() * 3}); }
+    const col = scene.primitives.add(new Cesium.BillboardCollection()), wear = ["#fafafa", "#27272a", "#1d4ed8", "#b91c1c", "#a16207", "#374151", "#0f766e"];
+    life.ppl = {col, list: Array.from({length: nPpl}, (_, i) => { const w = pick(ways, Math.random());
+      return {b: col.add({image: man, sizeInMeters: true, width: 1, height: 2.4,   // a little over life size, or people vanish from above
+        verticalOrigin: Cesium.VerticalOrigin.BOTTOM, color: Cesium.Color.fromCssColorString(wear[i % wear.length])}), w, dir: Math.random() < .5 ? 1 : -1, d: Math.random() * w.L, v: 1 + Math.random() * .5, side: (w.car ? w.w + 1.2 : .7) * (Math.random() < .5 ? 1 : -1) + (Math.random() - .5)}; })};
+    const g = p._g || 0, loc = new Cesium.Cartesian3(), rot = new Cesium.Matrix3(), mat = new Cesium.Matrix4(); let last = performance.now();
+    life.tick = () => { const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now;
+      for (const c of life.cars) { c.d += c.v * dt; if (c.d > c.w.L) c.d -= c.w.L; const [x, y, a] = at(c.w, c.dir > 0 ? c.d : c.w.L - c.d, c.w.one ? 0 : 1.7 * c.dir);   // Japan drives on the left
+        c.m.show = x * x + y * y < R * R; if (!c.m.show) continue;
+        Cesium.Matrix4.fromRotationTranslation(Cesium.Matrix3.fromRotationZ(c.dir > 0 ? a : a + Math.PI, rot), Cesium.Cartesian3.fromElements(x, y, .05, loc), mat); c.m.modelMatrix = Cesium.Matrix4.multiply(enu, mat, new Cesium.Matrix4()); }
+      for (const q of life.ppl.list) { q.d += q.v * dt; if (q.d > q.w.L) { q.d = 0; q.dir = -q.dir; } const [x, y] = at(q.w, q.dir > 0 ? q.d : q.w.L - q.d, q.side);
+        q.b.show = x * x + y * y < R * R; if (q.b.show) q.b.position = Cesium.Matrix4.multiplyByPoint(enu, Cesium.Cartesian3.fromElements(x, y, 0, loc), new Cesium.Cartesian3()); } };
+    scene.preRender.addEventListener(life.tick); window.__life = {cars: life.cars.length, people: nPpl, ways: ways.length};
+  };
+  // 2) What a traveller needs about the stop: where it is in the day, how far from the one before, and a way out to turn-by-turn directions.
+  // "자동" walks the day by itself: one stop every 15 s, in order, until the last one or until the map is touched.
+  let cur = -1, dayList = [], tour = 0;
+  const tourBtn = () => { const b = $("info").querySelector("[data-tour]"); if (b) { b.textContent = tour ? "■ 정지" : "▶ 자동"; b.setAttribute("aria-pressed", !!tour); } };
+  const stopTour = () => { clearInterval(tour); tour = 0; tourBtn(); };
+  scene.canvas.addEventListener("pointerdown", stopTour, {passive: true});
+  const focus = i => { cur = i; const s = dayList[i], p = P[s.placeId], prev = i > 0 ? P[dayList[i - 1].placeId] : null;
+    document.querySelectorAll(".stop").forEach((x, n) => { x.setAttribute("aria-pressed", n === i); if (n === i) x.scrollIntoView({behavior: calm ? "auto" : "smooth", inline: "center", block: "nearest"}); });
+    const m = prev && prev !== p ? Math.round(Cesium.Cartesian3.distance(pos(prev, 0), pos(p, 0))) : 0;
+    const hop = !m ? "" : m > 3000 ? `이전 장소에서 직선 ${(m / 1000).toFixed(1)} km (대중교통 이동)` : `이전 장소에서 직선 ${m} m, 걸어서 약 ${Math.max(1, Math.round(m * 1.3 / 75))}분 (어림)`;
+    $("info").innerHTML = `<b>${i + 1}. ${esc(p.name)}<small>${esc(s.time || "")} · ${esc(s.title)}</small>${hop || p.approx ? `<small>${hop}${hop && p.approx ? " · " : ""}${p.approx ? "지도 위치는 어림" : ""}</small>` : ""}</b><span class="nav">
+      <button data-go="${i - 1}" ${i ? "" : "disabled"} aria-label="이전 장소">‹ 이전</button><button data-go="${i + 1}" ${i < dayList.length - 1 ? "" : "disabled"} aria-label="다음 장소">다음 ›</button>
+      <button data-tour aria-label="하루 일정 자동으로 둘러보기"></button>
+      <a class="b" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=transit">길찾기</a></span>`;
+    $("info").hidden = false; tourBtn(); fly(p); liven(p); };
+  const unfocus = () => { stopTour(); cur = -1; $("info").hidden = true; calmLife(); };
+  $("info").onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled) return;
+    if (b.dataset.go != null) { stopTour(); return focus(+b.dataset.go); }
+    if (tour) return stopTour();
+    tour = setInterval(() => cur < dayList.length - 1 ? focus(cur + 1) : stopTour(), 15000); tourBtn(); };
+  // 3) Where am I: a blue dot from the device's own position. It is read on tap only and never leaves the device.
+  let meEnt = null;
+  $("me").onclick = () => { if (!navigator.geolocation) return say("이 기기에서는 위치를 쓸 수 없습니다.");
+    navigator.geolocation.getCurrentPosition(g => { const q = {lat: g.coords.latitude, lng: g.coords.longitude, _g: 0};
+      if (meEnt) viewer.entities.remove(meEnt);
+      meEnt = viewer.entities.add({position: Cesium.Cartesian3.fromDegrees(q.lng, q.lat, base + 2), point: {pixelSize: 16, color: Cesium.Color.fromCssColorString("#2563eb"), outlineColor: Cesium.Color.WHITE, outlineWidth: 3, disableDepthTestDistance: Infinity, heightReference: Cesium.HeightReference.CLAMP_TO_GROUND},
+        label: {text: "내 위치", font: "600 13px sans-serif", showBackground: true, backgroundColor: Cesium.Color.fromCssColorString("#2563ebe6"), pixelOffset: new Cesium.Cartesian2(0, -20), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Infinity}});
+      unfocus(); fly(q); }, () => say("위치를 가져오지 못했습니다. 브라우저의 위치 권한을 확인해 주세요."), {enableHighAccuracy: true, timeout: 10000}); };
 
   let day = new URLSearchParams(location.search).get("day"); if (!DAYS.includes(day)) day = "";
   const render = () => {
-    const list = draw(day);
+    const list = draw(day); dayList = day ? list : []; unfocus(); meEnt = null;
     $("days").innerHTML = `<button data-d="" aria-pressed="${!day}">전체</button>` + DAYS.map((d, n) => `<button data-d="${d}" aria-pressed="${day === d}">${+d.slice(8)}일 ${DOW[n]}</button>`).join("");
     $("stops").innerHTML = day ? list.map(s => `<button class="stop" data-p="${esc(s.placeId)}" aria-pressed="false"><small>${esc(s.time || "")}</small>${esc(s.title)}</button>`).join("") : "";
     const pts = list.map(s => P[s.placeId]).filter(p => p.lat > 35.6 && p.lat < 35.75 && p.lng > 139.6 && p.lng < 139.85);  // overview frames the city; Fuji-Q and Narita are reached from their own cards
@@ -268,8 +359,8 @@ async function loadTrip() {
   };
   $("days").onclick = e => { const b = e.target.closest("button"); if (!b) return; day = b.dataset.d; render(); };
   $("stops").onclick = e => { const b = e.target.closest("button"); if (!b) return;
-    document.querySelectorAll(".stop").forEach(x => x.setAttribute("aria-pressed", x === b)); fly(P[b.dataset.p]); };
-  new Cesium.ScreenSpaceEventHandler(scene.canvas).setInputAction(m => { const o = scene.pick(m.position); if (o && o.id && P[o.id.id]) fly(P[o.id.id]); }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+    focus([...document.querySelectorAll(".stop")].indexOf(b)); };
+  new Cesium.ScreenSpaceEventHandler(scene.canvas).setInputAction(m => { const o = scene.pick(m.position); if (o && o.id && P[o.id.id]) { const i = dayList.findIndex(s => s.placeId === o.id.id); i >= 0 ? focus(i) : fly(P[o.id.id]); } }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
   $("mode").onclick = () => { $("gkey").value = gkey(); $("dlg").showModal(); };
   $("g-x").onclick = () => $("dlg").close();
   const q = new URLSearchParams(location.search), texOn = q.has("tex");
