@@ -310,6 +310,8 @@ async function loadTrip() {
   const clearNear = () => { nearEnts.splice(0).forEach(e => viewer.entities.remove(e)); };
   const showNear = async p => { clearNear(); nearFile = nearFile || fetch("map3d-near.json").then(r => r.json()).catch(() => ({}));
     const list = (await nearFile)[p.lat.toFixed(4) + "," + p.lng.toFixed(4)] || [], kx = 111320 * Math.cos(Cesium.Math.toRadians(p.lat)); if (dayList[cur] && P[dayList[cur].placeId] !== p) return;
+    // the destination itself: an orange patch painted over the ground and the building standing there, so it stands out from its neighbours
+    if (!p.approx) nearEnts.push(viewer.entities.add({position: Cesium.Cartesian3.fromDegrees(p.lng, p.lat), ellipse: {semiMajorAxis: 14, semiMinorAxis: 14, material: Cesium.Color.fromCssColorString("#f97316").withAlpha(.55), classificationType: Cesium.ClassificationType.BOTH}}));
     for (const [kind, x, y, text] of list) nearEnts.push(viewer.entities.add({position: Cesium.Cartesian3.fromDegrees(p.lng + x / kx, p.lat + y / 110540, base + (p._g || 0) + (kind ? 6 : 14)),
       label: {text, font: kind ? "600 12px sans-serif" : "700 13px sans-serif", fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: Cesium.Color.fromCssColorString(kind ? "#0f766ee6" : "#1d4ed8e6"), backgroundPadding: new Cesium.Cartesian2(6, 4),
         disableDepthTestDistance: Infinity, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, kind ? 900 : 2500)}}));

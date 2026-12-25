@@ -30,6 +30,7 @@ with sync_playwright() as p:
         pg.click("#info button[data-fit]"); pg.wait_for_timeout(3500); hf = pg.evaluate("__v.camera.heading"); ok(min(hf, 6.2832 - hf) < 0.3 and pg.locator("#hint").is_hidden(), f"{name}: fit button turns the map back north-up ({hf:.2f}); the hint is gone after the first touch")
         pg.wait_for_function("window.__near > 0", timeout=10000); nl = pg.evaluate("__v.entities.values.filter(e => e.label && /역$|출구$/.test(e.label.text.getValue())).map(e => e.label.text.getValue())")
         ok(any(t.endswith("역") for t in nl) and any(t.endswith("출구") for t in nl), f"{name}: nearby stations and subway exits are labelled at a stop ({nl[:4]})")
+        ok(pg.evaluate("__v.entities.values.filter(e => e.ellipse).length") == 1, f"{name}: the destination is marked with one orange patch")
         pg.evaluate("dispatchEvent(new Event('offline'))"); off = pg.locator("#msg").inner_text(); pg.evaluate("dispatchEvent(new Event('online'))")
         ok("끊겼습니다" in off and pg.locator("#msg").is_hidden(), f"{name}: losing the connection shows a notice, getting it back clears it")
         tops = pg.evaluate("[...document.querySelectorAll('#info .nav > *')].map(e => Math.round(e.getBoundingClientRect().top))"); card = pg.locator(".stop").nth(1).inner_text()
