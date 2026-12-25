@@ -1,9 +1,9 @@
 // Offline shell. Network first: online opens always get the newest app; offline opens get the last copy.
 // Trip data never goes through this cache (Supabase calls are left alone); the app keeps its own copy of the data.
 // Pages are cached by path (first screen, Tokyo, Seoul each keep their own copy).
-const C = "tokyo-trip-v7";
+const C = "tokyo-trip-v8";
 const page = u => { const x = new URL(u); return x.origin + x.pathname; };
-self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(["./", "tokyo.html", "seoul.html", "trailer.html", "map3d.html", "map3d-extra.json", "map3d-roads.json", "manifest.webmanifest", "icon-192.png", "icon-512.png"].map(u => new Request(u, {cache: "no-cache"}))))); });
+self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(["./", "tokyo.html", "seoul.html", "trailer.html", "map3d.html", "map3d-extra.json", "map3d-roads.json", "map3d-near.json", "manifest.webmanifest", "icon-192.png", "icon-512.png"].map(u => new Request(u, {cache: "no-cache"}))))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
   const r = e.request; if (r.method !== "GET") return;

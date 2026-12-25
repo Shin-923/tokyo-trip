@@ -89,7 +89,7 @@ async function loadTrip() {
   let key = null; try { key = localStorage.getItem("tripKey"); } catch (e) {}
   if (!key || !CFG || !navigator.onLine) return local;
   try {
-    const r = await fetch(CFG.url.replace(/\/$/, "") + "/rest/v1/docs?select=col,id,data&col=in.(plan,places,meta)", {headers: {apikey: CFG.anonKey, authorization: "Bearer " + CFG.anonKey, "x-trip": key}, signal: AbortSignal.timeout(3000)});
+    const r = await fetch(CFG.url.replace(/\/$/, "") + "/rest/v1/docs?select=col,id,data&col=in.(plan,places,meta)", {headers: {apikey: CFG.anonKey, authorization: "Bearer " + CFG.anonKey, "x-trip": key}, signal: AbortSignal.timeout(local ? 3000 : 10000)});   // nothing saved on this device yet: wait longer, there is no fallback
     if (!r.ok) return local;
     const o = {plan: [], places: [], meta: {}};
     (await r.json()).forEach(x => { if (x.col === "meta") o.meta = x.data; else o[x.col].push({id: x.id, ...x.data}); });
@@ -99,7 +99,7 @@ async function loadTrip() {
 
 (async () => {
   const trip = await loadTrip();
-  if (!trip) return say("일정을 불러오지 못했습니다. 앱(tokyo.html)을 한 번 연 뒤 다시 들어와 주세요.");
+  if (!trip) { $("msg").innerHTML = '이 브라우저에는 아직 일정이 없습니다. 앱을 한 번 열어 여행 키를 넣으면 지도에 일정이 나옵니다. <button onclick="location.href=\'./\'">앱 열기</button>'; $("msg").hidden = false; return; }
   if (!window.Cesium) return say("3D 지도를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.");
   const P = Object.fromEntries(trip.places.map(p => [p.id, p]));
   const stopsOf = d => trip.plan.filter(i => i.day === d && P[i.placeId] && P[i.placeId].lat != null).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
@@ -176,14 +176,17 @@ async function loadTrip() {
   // a close look at Ginza with everything at full detail overran GPU memory (context lost): cap the tile cache and let far tiles stay coarse
   // Detail is bounded by memory, not by a fixed setting: Cesium coarsens tiles by itself once the cache cap is hit, so small buildings show wherever memory allows.
   const touch = matchMedia("(pointer:coarse)").matches, mb = (touch ? 128 : 256) * 1048576;  // a phone view needs 110-150 MB: a 64 MB cap kept dropping and refetching tiles (and drew Safari warnings)
-  const tOpt = {maximumScreenSpaceError: phone ? 16 : touch ? 12 : 6, cacheBytes: mb, maximumCacheOverflowBytes: mb, dynamicScreenSpaceError: true};  // far buildings stay coarse on every device: they cost frames and nobody reads them
+  const tOpt = {maximumScreenSpaceError: phone ? 16 : touch ? 12 : 6, cacheBytes: mb, maximumCacheOverflowBytes: mb, dynamicScreenSpaceError: true, skipLevelOfDetail: true, immediatelyLoadDesiredLevelOfDetail: true};  // fetch only the level that will be shown; far buildings stay coarse on every device: they cost frames and nobody reads them
   // a ward far from the camera is switched off whole, so its tiles are neither walked every frame nor fetched
   // Measured: the city overview pulled 75 MB of buildings and one stop another 100 MB, whatever the detail setting (the tiles are all leaves).
   // So buildings are drawn only below 3 km up, where they can be read. A steeper stop view was tried too: it saved no data and slowed the Safari engine.
   // Tried and dropped: cutting buildings to a disc around the view with clipping polygons. Clipped tiles are still fetched, so it saved nothing.
+  const NEAR = 1200;
   let toStop = false;   // a flight down to a stop has begun: start fetching its buildings now, not after landing
   const sets = []; let saver = false; try { saver = localStorage.getItem("map3dNoBld") === "1"; } catch (e) {}   // data saver, set in the quality dialog
-  scene.preRender.addEventListener(() => { const c = viewer.camera.positionWC, low = toStop || viewer.camera.positionCartographic.height < 3000; for (const t of sets) t.show = low && !saver && Cesium.Cartesian3.distance(c, t.boundingSphere.center) < t.boundingSphere.radius + 4000; });
+  scene.preRender.addEventListener(() => { const c = viewer.camera.positionWC, h = viewer.camera.positionCartographic.height, low = h < 1500;   // not during the flight down: from up high the whole city is in view and all of it was fetched
+    viewer.camera.frustum.far = h < 1500 ? NEAR : 5e8;   // close to the ground only the neighbourhood is drawn and fetched: the rest of the city was most of the download
+    for (const t of sets) t.show = low && !saver && Cesium.Cartesian3.distance(c, t.boundingSphere.center) < t.boundingSphere.radius + 4000; });
   let real = false;
   if (gkey()) try {
     scene.primitives.add(await Cesium.createGooglePhotorealistic3DTileset({key: gkey(), onlyUsingWithGoogleGeocoder: true}, tOpt));
@@ -302,6 +305,15 @@ async function loadTrip() {
     g.beginPath(); g.arc(10, 7, 6, 0, 7); g.fill(); g.beginPath(); g.roundRect(3, 14, 14, 20, 4); g.fill(); g.fillRect(4, 33, 5, 15); g.fillRect(11, 33, 5, 15); return c; })();
   const calmLife = () => { life.seq++; if (life.tick) scene.preRender.removeEventListener(life.tick); life.tick = null;
     life.cars.forEach(c => scene.primitives.remove(c.m)); life.cars = []; if (life.ppl) { scene.primitives.remove(life.ppl.col); life.ppl = null; } window.__life = null; };
+  // Stations and subway exits near the stop (baked by near-bake.py): what you look for on the street when walking there.
+  let nearFile = null; const nearEnts = [];
+  const clearNear = () => { nearEnts.splice(0).forEach(e => viewer.entities.remove(e)); };
+  const showNear = async p => { clearNear(); nearFile = nearFile || fetch("map3d-near.json").then(r => r.json()).catch(() => ({}));
+    const list = (await nearFile)[p.lat.toFixed(4) + "," + p.lng.toFixed(4)] || [], kx = 111320 * Math.cos(Cesium.Math.toRadians(p.lat)); if (dayList[cur] && P[dayList[cur].placeId] !== p) return;
+    for (const [kind, x, y, text] of list) nearEnts.push(viewer.entities.add({position: Cesium.Cartesian3.fromDegrees(p.lng + x / kx, p.lat + y / 110540, base + (p._g || 0) + (kind ? 6 : 14)),
+      label: {text, font: kind ? "600 12px sans-serif" : "700 13px sans-serif", fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: Cesium.Color.fromCssColorString(kind ? "#0f766ee6" : "#1d4ed8e6"), backgroundPadding: new Cesium.Cartesian2(6, 4),
+        disableDepthTestDistance: Infinity, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, kind ? 900 : 2500)}}));
+    window.__near = nearEnts.length; };
   const liven = async p => { calmLife(); if (!p || calm) return; const seq = life.seq;
     // streets come from a file baked ahead of time (web-src/roads-bake.py): a stop added since then simply has no traffic
     roadsFile = roadsFile || fetch("map3d-roads.json").then(r => r.json()).catch(() => ({}));
@@ -344,8 +356,8 @@ async function loadTrip() {
       <button data-go="${i - 1}" ${i ? "" : "disabled"} aria-label="이전 장소">‹ 이전</button><button data-go="${i + 1}" ${i < dayList.length - 1 ? "" : "disabled"} aria-label="다음 장소">다음 ›</button>
       <button data-fit aria-label="이 장소로 화면 다시 맞추기">⟲</button><button data-tour aria-label="하루 일정 자동으로 둘러보기"></button>
       <a class="b" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=transit">길찾기</a></span>`;
-    $("info").hidden = false; tourBtn(); fly(p); liven(p); };
-  const unfocus = () => { stopTour(); cur = -1; $("info").hidden = true; calmLife(); };
+    $("info").hidden = false; tourBtn(); fly(p); liven(p); showNear(p); };
+  const unfocus = () => { stopTour(); cur = -1; $("info").hidden = true; calmLife(); clearNear(); };
   $("info").onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled) return;
     if (b.dataset.go != null) { stopTour(); return focus(+b.dataset.go); }
     if (b.dataset.fit != null) return fly(P[dayList[cur].placeId]);   // after turning the map around by hand: back to the stop, north up
@@ -358,7 +370,11 @@ async function loadTrip() {
       if (meEnt) viewer.entities.remove(meEnt);
       meEnt = viewer.entities.add({position: Cesium.Cartesian3.fromDegrees(q.lng, q.lat, base + 2), point: {pixelSize: 16, color: Cesium.Color.fromCssColorString("#2563eb"), outlineColor: Cesium.Color.WHITE, outlineWidth: 3, disableDepthTestDistance: Infinity, heightReference: Cesium.HeightReference.CLAMP_TO_GROUND},
         label: {text: "내 위치", font: "600 13px sans-serif", showBackground: true, backgroundColor: Cesium.Color.fromCssColorString("#2563ebe6"), pixelOffset: new Cesium.Cartesian2(0, -20), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Infinity}});
-      unfocus(); fly(q); }, () => say("위치를 가져오지 못했습니다. 브라우저의 위치 권한을 확인해 주세요."), {enableHighAccuracy: true, timeout: 10000}); };
+      unfocus(); fly(q);
+      // which stop of the shown day is closest to where I stand, and how far
+      const near = dayList.map((s, n) => ({n, p: P[s.placeId], m: Math.round(Cesium.Cartesian3.distance(pos(q, 0), pos(P[s.placeId], 0)))})).sort((a, b) => a.m - b.m)[0];
+      if (near) { say(near.m > 50000 ? "지금 위치는 도쿄 일정에서 멀리 떨어져 있습니다." : `가장 가까운 일정: ${near.n + 1}. ${near.p.name}, 직선 ${near.m > 3000 ? (near.m / 1000).toFixed(1) + " km" : near.m + " m" + `, 걸어서 약 ${Math.max(1, Math.round(near.m * 1.3 / 75))}분`} (어림)`); setTimeout(say, 9000); }
+    }, () => say("위치를 가져오지 못했습니다. 브라우저의 위치 권한을 확인해 주세요."), {enableHighAccuracy: true, timeout: 10000}); };
 
   // Tokyo date and time now: during the trip the page opens on today and marks the next stop
   const jst = new Date(Date.now() + 9 * 3600e3).toISOString(), today = jst.slice(0, 10), nowHM = jst.slice(11, 16);
@@ -387,6 +403,9 @@ async function loadTrip() {
   $("g-on").onclick = () => { const k = $("gkey").value.trim(); if (!k) return; try { localStorage.setItem("gmapsTilesKey", k); } catch (e) {} location.reload(); };
   $("g-off").onclick = () => { try { localStorage.removeItem("gmapsTilesKey"); } catch (e) {} location.reload(); };
   render();
+  // the map is all network tiles: say so when the connection drops instead of showing a half-drawn city
+  addEventListener("offline", () => say("인터넷 연결이 끊겼습니다. 지도는 이미 받은 부분만 보입니다. 일정은 목록 화면에서 볼 수 있습니다."));
+  addEventListener("online", () => say(""));
   // shown once per device: how to move the map, since nothing on screen says so
   try { if (!localStorage.getItem("map3dHint")) { $("hint").textContent = touch ? "한 손가락으로 이동, 두 손가락으로 돌리고 기울이기. 아래 카드를 누르면 그 장소로 갑니다." : "드래그로 이동, 휠로 확대, Ctrl+드래그로 돌리고 기울이기. 아래 카드를 누르면 그 장소로 갑니다.";
     $("hint").hidden = false; const off = () => { $("hint").hidden = true; try { localStorage.setItem("map3dHint", "1"); } catch (e) {} };
